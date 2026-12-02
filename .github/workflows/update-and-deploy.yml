@@ -160,6 +160,7 @@ jobs:
           token: ${{ secrets.FW_BOT_TOKEN || github.token }}
           commit-message: "chore: sync firmware data from official sources and regenerate assets"
           branch: "automation/daily-firmware-sync"
+          base: main
           delete-branch: false
           title: "chore: daily firmware sync"
           body: |
