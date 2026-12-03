@@ -231,23 +231,22 @@ explicit unknown date stays unknown when historical metadata is merged.
 
 ## Automated Testing (No Local Setup)
 
-- `CI` workflow (`.github/workflows/ci.yml`) runs on every pull request and pushes to `main` that change more than the generated firmware data/assets. Generated-only updates already pass PR checks, so merging them triggers deployment without repeating the full CI suite:
+- The `CI` workflow (`.github/workflows/ci.yml`) runs the full suite on every pull request, including generated firmware updates. Its `test` check is required to merge into `main`.
   - installs dependencies
   - lints workflow files and audits Python and JavaScript dependencies
   - runs unit/parser/schema tests
   - runs `scripts/generate_index.py` as a build smoke test
   - runs `scripts/smoke_test_frontend.py` to verify generated browser assets and script wiring
   - runs desktop and mobile Chromium browser tests
-- `Update and Deploy Firmware Tracker` workflow (`.github/workflows/update-and-deploy.yml`) runs daily + manual:
+- The `Update and Deploy Firmware Tracker` workflow (`.github/workflows/update-and-deploy.yml`) scans on the schedule or on manual dispatch and deploys on relevant pushes to `main`.
   - skips a scheduled attempt only when today's scan is merged and the current site inputs are published
-  - re-runs tests
   - fetches official firmware data with regression guardrails enabled
   - regenerates browser assets + markdown summary
   - opens/updates an automation PR for generated file changes and enables auto-merge
   - reports scan results and timing in the Actions summary, including failed scans
-  - on pushes to `main`, validates and deploys the merged data without another vendor scan or automation PR
+  - on pushes to `main`, builds and deploys the site from the merged data
 
-CI, sync, and device-management workflows all use Python 3.15 and Node 26 LTS.
+CI, sync, and device-management workflows all use Python 3.15. CI and device management use Node 26 LTS.
 CI uses npm 12 for package installation and dependency auditing.
 
 ### Automated Sync PR Setup (One-time)
