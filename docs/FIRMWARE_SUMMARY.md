@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-04T05:56:16Z
+Generated (UTC): 2026-12-04T06:09:04Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -25,8 +25,8 @@ Generated (UTC): 2026-12-04T05:56:16Z
 | Lighting | Godox V860II (Sony) | 1.7 | 2018-10-24 | 8 years | godox_listing | ok |
 | Lighting | Godox X3Pro S | 1.11 | 2026-08-14 | 3 months | godox_listing | ok |
 | Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_0 | 2026-11-07 | 27 days | merlin_releases | ok |
-| Networking | Pi-hole Core | 6.6 | 2026-11-11 | 23 days | pihole_releases | HTTP Error 403: rate limit exceeded |
-| Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 23 days | pihole_releases | HTTP Error 403: rate limit exceeded |
-| Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 1 month | pihole_releases | HTTP Error 403: rate limit exceeded |
+| Networking | Pi-hole Core | 6.6 | 2026-11-11 | 23 days | pihole_releases | ok |
+| Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 23 days | pihole_releases | ok |
+| Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 1 month | pihole_releases | ok |
 | Networking | TP-Link Deco BE65 v2 | 1.3.5 Build 26071712 | 2026-08-25 | 3 months | tplink_downloads | ok |
 | Vehicles | BYD Sealion 7 | 3.3.0 | - | - | byd_release_notes | ok |
