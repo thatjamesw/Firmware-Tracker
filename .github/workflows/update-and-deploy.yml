@@ -6,9 +6,8 @@ on:
     branches: [main]
     paths: ["docs/**", "data/**", "scripts/**", "requirements.txt", ".github/workflows/update-and-deploy.yml"]
   schedule:
-    # Start overnight to allow for scheduler delays and aim to publish by 08:00.
-    # Retry hourly until today's scan is published. Avoid the busy :00 minute.
-    - cron: '17 2-7 * * *'
+    # Give the 06:45 Raspberry Pi dispatch time to scan, merge, and deploy.
+    - cron: '37 7 * * *'
       timezone: Europe/Helsinki
 
 permissions:

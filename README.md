@@ -219,13 +219,12 @@ explicit unknown date stays unknown when historical metadata is merged.
 4. Run workflow `Update and Deploy Firmware Tracker` once (manual dispatch). It
    proposes a sync PR; once merged, the push to `main` deploys the generated
    `docs/` artifact. Keep Pages on `GitHub Actions` to avoid a second branch-based deployment.
-5. The sync workflow tries hourly from 02:17 through 07:17 Europe/Helsinki
-   (automatically following Finnish daylight saving time), aiming to publish by
-   08:00. Overnight attempts leave room for GitHub scheduler delays; the target
-   time is not guaranteed.
-   Backup attempts continue until today's scan is merged and the deployment
-   includes the current site inputs. Manual dispatch always runs. No human approval
-   is required for sync PRs; required CI checks must pass before auto-merge.
+5. The Raspberry Pi dispatches the sync workflow daily at 06:45 Helsinki time.
+   GitHub Actions checks at 07:37 Europe/Helsinki for a merged scan from today
+   and a successful deployment of the current site inputs. It runs a backup scan
+   if either is missing. Both times follow Finnish daylight saving time when the
+   Pi is configured for Europe/Helsinki. Manual dispatch always runs, and required
+   CI checks must pass before the sync PR auto-merges.
 6. CI runs parser/schema tests and a frontend smoke test before generated changes are merged.
 
 ## Automated Testing (No Local Setup)
