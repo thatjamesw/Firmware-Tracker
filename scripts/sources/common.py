@@ -124,6 +124,11 @@ def _download(url: str, timeout: int) -> bytes:
     if host == "dji.com" or host.endswith(".dji.com"):
         headers["Cookie"] = "region=GB; lang=en"
     req = urllib.request.Request(url, headers=headers)
+    if (parsed.scheme == "https" and parsed.netloc == "api.github.com" and not parsed.query
+            and re.fullmatch(r"/repos/pi-hole/(pi-hole|ftl|web)/releases/latest", parsed.path, re.I)):
+        token = os.environ.get("PIHOLE_GITHUB_TOKEN")
+        if token:
+            req.add_unredirected_header("Authorization", f"Bearer {token}")
     for attempt in range(FETCH_RETRIES + 1):
         retry_after = ""
         if not slots.acquire(timeout=_remaining(timeout)):
