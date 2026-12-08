@@ -92,6 +92,43 @@ class ReleaseContractTests(unittest.TestCase):
         with patch.object(pihole, 'fetch_bytes', return_value=json.dumps(payload).encode()):
             self.assertEqual(pihole.sync_pihole_releases(source, 1), [])
 
+    def test_pihole_scan_succeeds_when_anonymous_github_requests_are_rate_limited(self):
+        payload = b'{"tag_name":"v6.9","published_at":"2026-11-11T18:50:30Z","draft":false,"prerelease":false}'
+
+        def open_release(request, timeout):
+            if request.get_header('Authorization') != 'Bearer test-token':
+                raise urllib.error.HTTPError(request.full_url, 403, 'rate limit exceeded', {}, None)
+            return io.BytesIO(payload)
+
+        common.configure_fetch(0, 0.1)
+        self.addCleanup(common.configure_fetch, 3, 1.5)
+        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
+              patch.object(common.urllib.request, 'urlopen', side_effect=open_release)):
+            for repo in ('pi-hole', 'FTL', 'web'):
+                with self.subTest(repo=repo):
+                    source = {'type': 'pihole_releases', 'url': f'https://github.com/pi-hole/{repo}/releases'}
+                    result = ffd.process_device(repo, repo, source, 1)
+                    self.assertEqual(result['status'], 'ok', result['reason'])
+                    self.assertEqual(result['releases'][0]['version'], '6.9')
+
+    def test_pihole_token_is_scoped_to_https_release_requests_and_stripped_on_redirect(self):
+        endpoint = 'https://api.github.com/repos/pi-hole/FTL/releases/latest'
+        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
+              patch.object(common.urllib.request, 'urlopen', side_effect=lambda *args, **kwargs: io.BytesIO(b'')) as request):
+            for url in (endpoint.replace('https:', 'http:'), endpoint.replace('api.github.com', 'example.com'),
+                        endpoint.replace('pi-hole/FTL', 'other/repo')):
+                with self.subTest(url=url):
+                    common._download(url, 1)
+                    self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
+            common._download(endpoint, 1)
+            redirect = common.urllib.request.HTTPRedirectHandler().redirect_request(
+                request.call_args.args[0], None, 302, 'Found', {}, 'https://example.com/')
+            self.assertIsNone(redirect.get_header('Authorization'))
+        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': ''}),
+              patch.object(common.urllib.request, 'urlopen', return_value=io.BytesIO(b'')) as request):
+            common._download(endpoint, 1)
+            self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
+
     def test_byd_fallback_scopes_the_build_and_uses_no_invented_day(self):
         source = {'type': 'byd_release_notes', 'url': 'https://www.bydauto.dk/example'}
         html = (

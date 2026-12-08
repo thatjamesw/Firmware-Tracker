@@ -108,6 +108,8 @@ jobs:
 
       - name: Fetch tracked firmware details from official sources
         if: github.event_name != 'push'
+        env:
+          PIHOLE_GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/fetch_firmware_details.py --metrics-file scan-metrics.json
 
       - name: Report incomplete scan
