@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-11T04:45:53Z
+Generated (UTC): 2026-12-11T22:23:17Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Generated (UTC): 2026-12-11T04:45:53Z
 | Lighting | Godox AD400 II Pro | 1.21 | 2026-04-28 | 7 months | godox_listing | ok |
 | Lighting | Godox V860II (Sony) | 1.7 | 2018-10-24 | 8 years | godox_listing | ok |
 | Lighting | Godox X3Pro S | 1.11 | 2026-08-14 | 3 months | godox_listing | ok |
-| Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_0 | 2026-11-07 | 1 month | merlin_releases | ok |
+| Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_2 | 2026-12-11 | today | merlin_releases | ok |
 | Networking | Pi-hole Core | 6.6 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 1 month | pihole_releases | ok |
