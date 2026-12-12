@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-11T22:23:17Z
+Generated (UTC): 2026-12-12T04:45:42Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,13 +18,13 @@ Generated (UTC): 2026-12-11T22:23:17Z
 | Cameras | Sony 50 1.2 GM | 02 | 2021-06-21 | 5 years | sony_cscs | ok |
 | Cameras | Sony 70-200 GM II | 04 | 2023-12-05 | 3 years | sony_cscs | ok |
 | Cameras | Sony A1 II | 4.00 | 2025-10-30 | 1 year | sony_cscs | ok |
-| Drones | Avata 2 | 01.00.0600 | 2026-11-13 | 28 days | dji_downloads | ok |
-| Drones | Mini 5 Pro | 01.00.0900 | 2026-11-13 | 28 days | dji_downloads | ok |
+| Drones | Avata 2 | 01.00.0600 | 2026-11-13 | 29 days | dji_downloads | ok |
+| Drones | Mini 5 Pro | 01.00.0900 | 2026-11-13 | 29 days | dji_downloads | ok |
 | Gaming | PlayStation 5 | 26.08-14.40.00 | - | - | playstation_support | ok |
 | Lighting | Godox AD400 II Pro | 1.21 | 2026-04-28 | 7 months | godox_listing | ok |
 | Lighting | Godox V860II (Sony) | 1.7 | 2018-10-24 | 8 years | godox_listing | ok |
-| Lighting | Godox X3Pro S | 1.11 | 2026-08-14 | 3 months | godox_listing | ok |
-| Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_2 | 2026-12-11 | today | merlin_releases | ok |
+| Lighting | Godox X3Pro S | 1.11 | 2026-08-14 | 4 months | godox_listing | ok |
+| Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_2 | 2026-12-11 | 1 day | merlin_releases | ok |
 | Networking | Pi-hole Core | 6.6 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 1 month | pihole_releases | ok |
