@@ -1,15 +1,15 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-14T04:45:53Z
+Generated (UTC): 2026-12-14T23:21:44Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 3D Printer | Bambu Lab P1S 3D Printer | 01.10.00.00 | 2026-03-30 | 8 months | bambu_wiki | ok |
 | Apple | AirPods Pro 3 | 9B47 | 2026-11-10 | 1 month | apple_support | ok |
 | Apple | HomePod mini 2 | 27.2.1 | - | - | apple_support | ok |
-| Apple | iOS | 27.2.1 | 2026-11-09 | 1 month | apple_support | ok |
-| Apple | macOS | 27.2.1 | 2026-11-09 | 1 month | apple_support | ok |
-| Apple | watchOS | 27.2.1 | 2026-11-09 | 1 month | apple_support | ok |
+| Apple | iOS | 27.3 | 2026-12-14 | today | apple_support | ok |
+| Apple | macOS | 27.3 | 2026-12-14 | today | apple_support | ok |
+| Apple | watchOS | 27.3 | 2026-12-14 | today | apple_support | ok |
 | Cameras | Atomos Ninja V | 11.19.00 | 2026-09-11 | 3 months | atomos_support | manually verified |
 | Cameras | Osmo Pocket 4P | 01.02.11.49 | 2026-11-09 | 1 month | dji_downloads | ok |
 | Cameras | Sony 16-35 GM II | - | - | - | sony_cscs | ok |
