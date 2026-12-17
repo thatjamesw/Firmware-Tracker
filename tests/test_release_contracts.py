@@ -79,6 +79,25 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(latest['release_note']['en'], '• System fixes.')
         self.assertEqual(latest['released_time'], '')
 
+    def test_ps5_check_recovers_when_uk_support_returns_403(self):
+        config = Path(__file__).resolve().parents[1] / 'data/devices.json'
+        source = json.loads(config.read_text())['sources']['device_sources']['playstation_5']
+        us_url = 'https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/'
+
+        def fetch(url, timeout):
+            if url == us_url:
+                return b'<h3>Version: 26.08-14.42.00</h3><ul><li>Security fixes.</li></ul>'
+            with urllib.error.HTTPError(url, 403, 'Forbidden', {}, None) as error:
+                raise error
+
+        with patch.object(playstation, 'fetch_bytes', side_effect=fetch):
+            result = ffd.process_device('playstation_5', 'PlayStation 5', source, 1)
+        self.assertEqual(result['status'], 'ok', result['reason'])
+        self.assertTrue(result['used_fallback'])
+        latest, = result['releases']
+        self.assertEqual(latest['version'], '26.08-14.42.00')
+        self.assertEqual(latest['evidence']['source_url'], us_url)
+
     def test_pihole_uses_each_components_stable_release(self):
         for repo in ('pi-hole', 'web', 'FTL'):
             source = {'type': 'pihole_releases', 'url': f'https://github.com/pi-hole/{repo}/releases'}
