@@ -184,7 +184,13 @@
       },
       "playstation_5": {
         "type": "playstation_support",
-        "url": "https://www.playstation.com/en-gb/support/hardware/ps5/system-software-info/"
+        "url": "https://www.playstation.com/en-gb/support/hardware/ps5/system-software-info/",
+        "fallback_sources": [
+          {
+            "type": "playstation_support",
+            "url": "https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/"
+          }
+        ]
       },
       "byd_sealion_7": {
         "type": "byd_release_notes",
