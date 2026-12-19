@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 import urllib.parse
 from typing import Any
@@ -15,7 +16,43 @@ from .common import (
 )
 
 
+ALPHA_URL = "https://alphauniverse.com/firmware/"
+
+
+def sync_alpha_universe(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
+    html = fetch_bytes(ALPHA_URL, timeout=timeout).decode("utf-8")
+    model = source["mdl"]
+    aliases = {model}
+    if model == "SEL70200GM2":
+        aliases.add("SEL70200GMII")
+
+    # Decode individual product objects without executing the surrounding JavaScript.
+    versions = set()
+    decoder = json.JSONDecoder()
+    for match in re.finditer(r'\{\s*"brand"\s*:\s*"Sony"', html):
+        try:
+            product, _ = decoder.raw_decode(html, match.start())
+        except json.JSONDecodeError:
+            continue
+        if product.get("model") in aliases:
+            versions.add(product["firmware"]["firmwareVersion"].strip())
+    if len(versions) != 1:
+        return []
+    version = versions.pop()
+    if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version):
+        return []
+
+    # Catalogue dates can refer to page edits. Retain prior CSCS dates and notes.
+    return resolve_release_candidates([make_release_candidate(
+        version=version, evidence_type="sony_alpha_universe",
+        evidence_text=f"{model} firmware {version}", source_url=ALPHA_URL, confidence=0.9,
+    )], source)
+
+
 def sync_sony_cscs(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
+    if source.get("url") == ALPHA_URL:
+        return sync_alpha_universe(source, timeout)
+
     mdl = source["mdl"]
     lang = source.get("lang", "en")
     area = source.get("area", "us")

@@ -19,33 +19,13 @@ def build_device_download_pages(device_sources: dict) -> dict:
     for device_id, source in device_sources.items():
         if not isinstance(source, dict):
             continue
-        source_type = source.get("type")
-        if source_type in {"dji_downloads", "godox_listing", "tplink_downloads"}:
-            pages[device_id] = source.get("url", "")
-            continue
-        if source_type == "sony_cscs":
-            if source.get("page_url"):
-                pages[device_id] = source.get("page_url", "")
-                continue
-            mdl = source.get("mdl", "")
+        page = source.get("page_url") or source.get("url") or ""
+        if not page and source.get("type") == "sony_cscs" and source.get("mdl"):
+            mdl = source["mdl"]
             lang = source.get("lang", "en")
             area = source.get("area", "us")
-            pages[device_id] = (
-                f"https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl={mdl}&lang={lang}&area={area}"
-                if mdl
-                else ""
-            )
-            continue
-        if source_type == "static":
-            pages[device_id] = source.get("page_url", "")
-            continue
-        if source_type in {
-            "apple_support", "atomos_support", "bambu_wiki",
-            "playstation_support", "pihole_releases", "byd_release_notes", "merlin_releases",
-        }:
-            pages[device_id] = source.get("page_url", "") or source.get("url", "")
-            continue
-        pages[device_id] = ""
+            page = f"https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl={mdl}&lang={lang}&area={area}"
+        pages[device_id] = page
     return pages
 
 
