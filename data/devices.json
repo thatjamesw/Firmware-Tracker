@@ -225,7 +225,7 @@
       }
     },
     "sync_status": {
-      "last_run_utc": "2026-12-18T04:46:00Z",
+      "last_run_utc": "2026-12-19T04:46:13Z",
       "health_counts": {
         "ok": 26,
         "ok_empty": 1,
@@ -241,7 +241,7 @@
           "ok_count": 5,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -250,7 +250,7 @@
           "ok_count": 1,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -259,7 +259,7 @@
           "ok_count": 1,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -268,7 +268,7 @@
           "ok_count": 1,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -277,7 +277,7 @@
           "ok_count": 3,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -286,7 +286,7 @@
           "ok_count": 3,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -295,7 +295,7 @@
           "ok_count": 3,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -304,7 +304,7 @@
           "ok_count": 1,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -313,7 +313,7 @@
           "ok_count": 6,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         },
@@ -322,7 +322,7 @@
           "ok_count": 1,
           "issues": [],
           "transient_count": 0,
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         }
@@ -331,7 +331,7 @@
         "airpods_pro_3": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -339,7 +339,7 @@
         "amaran_300c": {
           "vendor": "static",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -347,7 +347,7 @@
         "apple_ios": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -355,7 +355,7 @@
         "apple_macos": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -363,7 +363,7 @@
         "apple_watchos": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -371,7 +371,7 @@
         "asus_rt_ax86u": {
           "vendor": "asuswrt-merlin",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -388,7 +388,7 @@
         "bambu_p1s": {
           "vendor": "bambu",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -396,7 +396,7 @@
         "byd_sealion_7": {
           "vendor": "byd",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -404,7 +404,7 @@
         "godox_ad400proii": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -412,7 +412,7 @@
         "godox_v860iis": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -420,7 +420,7 @@
         "godox_x3pros": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -428,7 +428,7 @@
         "homepod_mini_2": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -436,7 +436,7 @@
         "osmo_pocket_4p": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -444,7 +444,7 @@
         "pihole_core": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -452,7 +452,7 @@
         "pihole_ftl": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -460,7 +460,7 @@
         "pihole_web": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -468,7 +468,7 @@
         "playstation_5": {
           "vendor": "playstation",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -476,7 +476,7 @@
         "sony_1635gm2": {
           "vendor": "sony",
           "status": "ok_empty",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -484,7 +484,7 @@
         "sony_2470gm2": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -492,7 +492,7 @@
         "sony_24f14gm": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -500,7 +500,7 @@
         "sony_50f12gm": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -508,7 +508,7 @@
         "sony_70200gm2": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -516,7 +516,7 @@
         "sony_a1ii": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -524,7 +524,7 @@
         "tplink_deco_be65_v2": {
           "vendor": "tplink",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -532,7 +532,7 @@
         "wa150": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -540,7 +540,7 @@
         "wa520": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-18T04:46:00Z",
+          "last_success_utc": "2026-12-19T04:46:13Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -1057,6 +1057,21 @@
     },
     "tplink_deco_be65_v2": {
       "releases": [
+        {
+          "version": "1.3.6 Build 26111812",
+          "released_time": "2026-11-26",
+          "release_note": {
+            "en": "New Features/Enhancements: 1. Improved stability and security of the system. 2. Optimized Mesh roaming experience. Build: 26111812"
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "tplink_download_item",
+            "text": "Deco BE65(EU)_V2_1.3.6 Build 26111812",
+            "source_url": "https://www.tp-link.com/nordic/support/download/deco-be65/v2/#Firmware"
+          },
+          "confidence": 0.9
+        },
         {
           "version": "1.3.5 Build 26071712",
           "released_time": "2026-08-25",
