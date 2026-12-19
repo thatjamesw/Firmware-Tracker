@@ -8,9 +8,9 @@ Static firmware-tracking site that deploys on GitHub Pages and syncs from offici
 - Schema: `data/devices.schema.json` (validated before sync)
 - Official sync: `scripts/fetch_firmware_details.py`
   - DJI: downloads pages and release-notes PDFs
-  - Sony: official `support.d-imaging.sony.co.jp` firmware pages (model-code based)
+  - Sony: [Alpha Universe](https://alphauniverse.com/firmware/) with model-specific Sony CSCS fallbacks
   - Godox: official firmware listing pages
-  - Apple: official support pages for iOS/macOS/watchOS/AirPods/HomePod
+  - Apple: [Software Lookup](https://gdmf.apple.com/v2/pmv), [Developer RSS](https://developer.apple.com/news/releases/rss/releases.rss) and Apple Support
   - Atomos: official product-support firmware sections (device article based)
   - Bambu: official wiki release-history pages
   - TP-Link: official support/download firmware pages
@@ -26,6 +26,19 @@ Static firmware-tracking site that deploys on GitHub Pages and syncs from offici
   - `docs/devices/config.js`
   - `docs/FIRMWARE_SUMMARY.md` (repo-friendly markdown snapshot)
 - Frontend: `docs/index.html`
+
+Apple checks the public software catalogue first for iOS, macOS and HomePod mini 2.
+The iOS bucket includes several product families, so the tracker filters by device.
+watchOS starts with the developer feed. iOS, macOS and watchOS try the other feed
+before falling back to Apple Support. Only stable releases qualify. For AirPods Pro 3,
+the tracker uses community-maintained [AppleDB](https://github.com/littlebyteorg/appledb)
+dates only when both earbuds match the build on Apple's support page. The support
+page remains the fallback if AppleDB is unavailable or disagrees.
+
+Sony checks all six models against one cached catalogue. The catalogue's dates
+can differ from the original release dates. The tracker keeps known dates and
+checks the model-specific CSCS page for new or undated versions. If CSCS lags
+behind, the new version is shown with an unknown date until CSCS catches up.
 
 Atomos currently returns HTTP 403 to the GitHub Actions runner. The Ninja V
 source has a manually verified fallback release, dated in its source config.
@@ -170,7 +183,12 @@ python scripts/manage_devices.py --form-json device-form.json
 python scripts/generate_index.py
 ```
 
-`data/devices.json` remains the source of truth. Advanced source fields include
+`data/devices.json` remains the source of truth. Set `url` for the scraper and
+optionally set `page_url` for the public support link. The tracker uses `page_url`
+first, then `url`. Sony entries with neither link use the model-specific CSCS page.
+Release evidence keeps the original `source_url` for each firmware version.
+
+Advanced source fields include
 `fallback_source`, `fallback_sources`, `allow_empty`, `treat_404_as_empty`, and
 `allow_regression`. The schema validates required vendor fields, including fallback
 sources. Use `allow_regression` only for an intentional correction.
@@ -271,7 +289,8 @@ Recommended GitHub branch protection:
 - Includes DJI drones, Sony cameras, lighting devices, Apple software platforms, Atomos recorders, Bambu printers, and TP-Link network devices by default.
 - DJI Mini 5 Pro currently uses:
   - primary: `https://www.dji.com/fi/mini-5-pro/downloads`
-  - fallbacks: regional/product download pages listed in `data/devices.json`
+  - fallbacks: global, Finnish mobile and Download Center pages listed in `data/devices.json`
+  - If no page yields firmware, the tracker reports a failed check and retains the previous releases.
 - `Godox V860II (Sony)` is mapped to `V860IIS` firmware feed.
 - `Amaran 300c` is set as app-managed (`Sidus Link`) via static/manual entry.
 - BYD Sealion 7 reports published Nordic OTA releases and the multimedia build when listed. Rollout availability varies by market and vehicle.
@@ -280,7 +299,7 @@ Recommended GitHub branch protection:
   - Default: app continues to serve last known good data even if a source fails.
   - Transient network failures (for example temporary DNS outages in CI) are tracked separately and do not raise persistent UI source-issue banners.
   - Per-device `allow_empty: true` can be used for feeds where no firmware is currently published; this avoids false-positive source alerts.
-  - DJI stale `404` release-note PDF links are tolerated as empty results (last known good data is retained).
+  - DJI skips stale release-note PDF links that return `404` and tries the remaining sources.
   - Release guardrail prevents replacing current data with an older "latest" release date unless `allow_regression: true` is set on that source.
   - Version-aware guardrails prioritize new firmware versions over stale vendor dates, reject apparent downgrades, and preserve previous release metadata when a parser can only see the latest row.
   - Parsers now extract ranked release candidates from official evidence (tables, visible text, links, filenames, and PDFs) before a shared resolver chooses the best firmware value.

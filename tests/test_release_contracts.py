@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import fetch_firmware_details as ffd
+from generate_index import build_device_download_pages
 from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, merlin, pihole, playstation, sony
 
 
@@ -27,6 +28,33 @@ def release(version='1.2.0', date='2026-01-01'):
 
 
 class ReleaseContractTests(unittest.TestCase):
+    def test_public_links_prefer_page_then_feed_for_every_vendor(self):
+        for kind in SYNC_HANDLERS:
+            with self.subTest(kind=kind):
+                source = {'type': kind, 'url': 'https://example.org/feed', 'page_url': 'https://example.org/support'}
+                self.assertEqual(build_device_download_pages({'id': source})['id'], source['page_url'])
+                source['page_url'] = ''
+                self.assertEqual(build_device_download_pages({'id': source})['id'], source['url'])
+        sony_model = {'type': 'sony_cscs', 'mdl': 'SEL50F12GM'}
+        self.assertEqual(build_device_download_pages({'lens': sony_model})['lens'],
+                         'https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL50F12GM&lang=en&area=us')
+
+    def test_mini_5_pro_exhausted_sources_report_failure(self):
+        source = json.loads(ffd.DATA_FILE.read_text())['sources']['device_sources']['wa150']
+        urls = [source['url'], *(item['url'] for item in source['fallback_sources'])]
+        self.assertEqual(urls[0], 'https://www.dji.com/fi/mini-5-pro/downloads')
+        self.assertIn('https://www.dji.com/fi/mobile/mini-5-pro/downloads', urls)
+
+        def missing(url, timeout):
+            with urllib.error.HTTPError(url, 404, 'Not Found', {}, None) as error:
+                raise error
+
+        for response, status in ((missing, 'error'), (lambda url, timeout: b'<html></html>', 'no_entries')):
+            with self.subTest(status=status), patch.object(dji, 'fetch_bytes', side_effect=response) as fetch:
+                result = ffd.process_device('wa150', 'Mini 5 Pro', source, 1)
+                self.assertEqual([call.args[0] for call in fetch.call_args_list], urls)
+                self.assertEqual(result['status'], status)
+
     def test_allowed_empty_primary_survives_failed_fallback(self):
         source = {'type': 'dji_downloads', 'allow_empty': True,
                   'fallback_sources': [{'type': 'dji_downloads', 'allow_empty': True}]}

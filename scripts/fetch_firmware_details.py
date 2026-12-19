@@ -184,7 +184,8 @@ def should_accept_release_update(
         and current_date
         and not new_date
     ):
-        if is_airpods_article_source:
+        if is_airpods_article_source or source.get("kind") == "homepod":
+            # The HomePod fallback publishes versions without release dates.
             return True, ""
         return False, "guardrail: apple latest version unchanged but release date is now missing"
     if (
@@ -285,10 +286,11 @@ def process_device(
     verbose: bool = False,
     debug_devices: set[str] | None = None,
     budget: float = 120,
+    current: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     started = time.monotonic()
     with fetch_budget(budget):
-        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices)
+        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current)
         elapsed = time.monotonic() - started
         fetch_elapsed = device_fetch_seconds()
     result["timing"] = {
@@ -320,6 +322,7 @@ def _process_device(
     timeout: int,
     verbose: bool = False,
     debug_devices: set[str] | None = None,
+    current: list[dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     debug_enabled = verbose or (bool(debug_devices) and device_id in (debug_devices or set()))
     debug_prefix = f"[debug {device_id}]"
@@ -348,6 +351,7 @@ def _process_device(
 
     last_result: dict[str, Any] = {}
     allowed_empty_result: dict[str, Any] | None = None
+    undated_sony: dict[str, Any] | None = None
     for idx, candidate in enumerate(attempts):
         source_type = str(candidate.get("type") or "")
         vendor = SOURCE_VENDOR.get(source_type, "unknown")
@@ -388,6 +392,13 @@ def _process_device(
                     reason=str(exc),
                 )
         else:
+            if releases and current and idx + 1 < len(attempts) and vendor in {"apple", "sony"}:
+                # A well-formed but stale catalogue should still try the support page.
+                accepted, reason = should_accept_release_update(current, releases, candidate)
+                if not accepted:
+                    result.update(status="guardrail_rejected", reason=reason)
+                    last_result = result
+                    continue
             if releases:
                 if debug_enabled:
                     latest = releases[0]
@@ -401,6 +412,16 @@ def _process_device(
                     releases=releases,
                     fallback_reason=str(last_result.get("reason") or "") if used_fallback else "",
                 )
+                # For a new Sony version, try CSCS for the actual release date
+                # and download notes. Never replace a newer catalogue version.
+                if undated_sony:
+                    if compare_versions(releases[0]["version"], undated_sony["releases"][0]["version"]) == -1:
+                        return undated_sony
+                elif releases[0].get("evidence", {}).get("type") == "sony_alpha_universe" and idx + 1 < len(attempts):
+                    prior = get_latest_active_release(current or [])
+                    if not prior or prior["version"] != releases[0]["version"] or not prior.get("released_time"):
+                        undated_sony = result
+                        continue
                 return result
             result.update(
                 status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
@@ -411,7 +432,7 @@ def _process_device(
             allowed_empty_result = result
         last_result = result
 
-    final_result = allowed_empty_result or last_result
+    final_result = undated_sony or allowed_empty_result or last_result
     if debug_enabled:
         print(f"{debug_prefix} final status={final_result.get('status')} reason={final_result.get('reason')}")
     return final_result
@@ -588,6 +609,7 @@ def main() -> int:
                     args.verbose,
                     debug_devices,
                     args.device_budget,
+                    firmware_index.get(device_id, {}).get("releases", []),
                 )
             )
 

@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import json
 import re
+from email.utils import parsedate_to_datetime
+from xml.etree import ElementTree
 from typing import Any
 
 from .common import (
@@ -76,13 +79,111 @@ def extract_table_release_candidates(html: str, kind: str, source_url: str) -> l
     return candidates
 
 
+LOOKUP_URL = "https://gdmf.apple.com/v2/pmv"
+RSS_URL = "https://developer.apple.com/news/releases/rss/releases.rss"
+AIRPODS_URL = "https://api.appledb.dev/ios/Bluetooth%20Headset%20Firmware/main.json"
+
+
+def lookup_candidates(data: bytes, source: dict[str, Any]) -> list[dict[str, Any]]:
+    kind = source["kind"]
+    # Apple's iOS bucket also includes iPads, watches, Apple TVs and HomePods.
+    bucket = "macOS" if kind == "macos" else "iOS"
+    candidates = []
+    for asset in json.loads(data)["PublicAssetSets"][bucket]:
+        devices = asset.get("SupportedDevices", [])
+        if kind == "homepod":
+            if not source.get("device_identifier") or source["device_identifier"] not in devices:
+                continue
+        elif kind in {"ios", "watchos"}:
+            prefix = "iPhone" if kind == "ios" else "Watch"
+            if not any(device.startswith(prefix) for device in devices):
+                continue
+        elif kind != "macos":
+            return []
+        version = asset.get("ProductVersion", "")
+        if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,2}", version) or not asset.get("PostingDate"):
+            continue
+        candidates.append(make_release_candidate(
+            version=version, released_time=asset["PostingDate"],
+            note="Listed in Apple's public software update catalogue.",
+            evidence_type="apple_public_asset", evidence_text=f"{kind} {version} {asset.get('Build', '')}",
+            source_url=LOOKUP_URL, confidence=0.99,
+        ))
+    return candidates
+
+
+def rss_candidates(data: bytes, kind: str) -> list[dict[str, Any]]:
+    if kind not in {"ios", "macos", "watchos"}:
+        return []
+    # Match the entire stable title to exclude beta, RC and other platforms.
+    pattern = re.compile(rf"{kind} ([0-9]+(?:\.[0-9]+){{1,2}}) \([0-9]+[A-Z][0-9]+\)", re.I)
+    candidates = []
+    for item in ElementTree.fromstring(data).findall("./channel/item"):
+        title = item.findtext("title", "").strip()
+        match = pattern.fullmatch(title)
+        if not match:
+            continue
+        try:
+            published = parsedate_to_datetime(item.findtext("pubDate", "")).date().isoformat()
+        except ValueError:
+            continue
+        candidates.append(make_release_candidate(
+            version=match[1], released_time=published, note=title,
+            evidence_type="apple_developer_rss", evidence_text=title,
+            source_url=RSS_URL, confidence=0.99,
+        ))
+    return candidates
+
+
+def airpods_version(html: str, model: str) -> str:
+    match = re.search(rf"{re.escape(model)}\s*:\s*([0-9A-Za-z.\-]+)", html_to_text(html), re.I)
+    return match[1] if match else ""
+
+
+def airpods_candidates(data: bytes, source: dict[str, Any]) -> list[dict[str, Any]]:
+    if source.get("model") != "AirPods Pro 3":
+        return []
+    candidates = []
+    for row in json.loads(data):
+        if row.get("beta") or row.get("rc") or row.get("withdrawn"):
+            continue
+        if not {"AirPodsPro1,3-left", "AirPodsPro1,3-right"}.issubset(row.get("deviceMap", [])):
+            continue
+        build = row.get("build", "")
+        if not re.fullmatch(r"[0-9]+[A-Z][0-9]+", build) or not row.get("released"):
+            continue
+        candidates.append(make_release_candidate(
+            version=build, released_time=row["released"], note="AirPods Pro 3 firmware listed by AppleDB.",
+            evidence_type="appledb_headset", evidence_text=f"AirPods Pro 3 {build}",
+            source_url=AIRPODS_URL, confidence=0.85,
+        ))
+    return candidates
+
+
 def sync_apple_support(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
     kind = str(source.get("kind") or "").lower()
     url = source.get("url")
     if not isinstance(url, str) or not url:
         return []
 
-    html = fetch_bytes(url, timeout=timeout).decode("utf-8", errors="replace")
+    data = fetch_bytes(url, timeout=timeout)
+    if url == LOOKUP_URL:
+        return resolve_release_candidates(lookup_candidates(data, source), source)
+    if url == RSS_URL:
+        return resolve_release_candidates(rss_candidates(data, kind), source)
+    if url == AIRPODS_URL and kind == "airpods":
+        releases = resolve_release_candidates(airpods_candidates(data, source), source)
+        # AppleDB supplies per-build dates. Only publish builds Apple confirms.
+        if releases:
+            article_url = source.get("fallback_source", {}).get("url", "")
+            if not article_url.startswith("https://support.apple.com/"):
+                return []
+            article = fetch_bytes(article_url, timeout=timeout).decode("utf-8", errors="replace")
+            if airpods_version(article, source["model"]) == releases[0]["version"]:
+                return releases
+        return []
+
+    html = data.decode("utf-8", errors="replace")
 
     if kind in {"ios", "macos", "watchos"}:
         phrase_map = {
@@ -140,8 +241,7 @@ def sync_apple_support(source: dict[str, Any], timeout: int) -> list[dict[str, A
         if not model:
             return []
 
-        model_match = re.search(rf"{re.escape(model)}\s*:\s*([0-9A-Za-z.\-]+)", html_to_text(html), re.I)
-        version = model_match.group(1).strip() if model_match else ""
+        version = airpods_version(html, model)
         if not version:
             return []
 
@@ -154,7 +254,7 @@ def sync_apple_support(source: dict[str, Any], timeout: int) -> list[dict[str, A
                     released_time=release_date,
                     note=f"Official Apple AirPods firmware matrix listing for {model}.",
                     evidence_type="apple_airpods_matrix",
-                    evidence_text=model_match.group(0) if model_match else f"{model}: {version}",
+                    evidence_text=f"{model}: {version}",
                     source_url=url,
                     confidence=0.88 if release_date else 0.78,
                     rank=86,

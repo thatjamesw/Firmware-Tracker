@@ -16,13 +16,14 @@ from fetch_firmware_details import (
     DATA_FILE, build_device_health, list_tracked_devices, prepare_release_update, process_device, validate_payload_schema,
 )
 from sources import SOURCE_VENDOR
+from sources.apple import AIRPODS_URL
 from sources.common import configure_fetch, write_json_atomic
 from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
 from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
 
 VENDOR_DOMAINS = {
     "dji_downloads": ("dji.com",),
-    "sony_cscs": ("sony.com", "sony.co.uk", "sony.co.jp"),
+    "sony_cscs": ("sony.com", "sony.co.uk", "sony.co.jp", "alphauniverse.com"),
     "godox_listing": ("godox.com",),
     "apple_support": ("apple.com",),
     "atomos_support": ("atomos.com",),
@@ -72,7 +73,7 @@ def validate_source(source: dict) -> None:
     parsed = urlparse(url)
     if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
         raise ValueError("Use an official HTTPS support/download page without credentials")
-    if kind != "static":
+    if kind != "static" and not (kind == "apple_support" and url == AIRPODS_URL and source.get("kind") == "airpods"):
         host = parsed.hostname.lower()
         if not any(host == d or host.endswith("." + d) for d in VENDOR_DOMAINS[kind]):
             raise ValueError(f"Use an official {SOURCE_VENDOR[kind]} domain for this source")
@@ -120,12 +121,20 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
         source["mdl"] = model or source.get("mdl") or query_model
         source.setdefault("lang", "en")
         source.setdefault("area", "us")
+        if source.get("fallback_source", {}).get("type") == "sony_cscs":
+            source["fallback_source"]["mdl"] = source["mdl"]
     elif kind == "godox_listing":
         source["title_contains"] = model or source.get("title_contains", "")
     elif kind == "apple_support":
         source["kind"] = variant.lower() or source.get("kind") or (name.lower() if name.lower() in {"ios", "macos", "watchos"} else "airpods")
+        # A platform edit must not leave the old platform in a fallback.
+        for backup in source.get("fallback_sources", []) + [source.get("fallback_source", {})]:
+            if backup.get("type") == "apple_support":
+                backup["kind"] = source["kind"]
         if source["kind"] == "airpods":
             source["model"] = model or source.get("model") or name
+            if source.get("fallback_source", {}).get("kind") == "airpods":
+                source["fallback_source"]["model"] = source["model"]
     elif kind == "atomos_support":
         product_model = model or source.get("model")
         if product_model:
@@ -222,10 +231,10 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         category_id = next((key for key, c in updated["categories"].items() if category.lower() in {key.lower(), c["title"].lower()}), slug(category))
         if not category_id:
             raise ValueError("Category must contain letters or numbers")
-        result = checker(device_id, name, source, 20)
+        current = updated["firmware_index"].get(device_id, {}).get("releases", [])
+        result = checker(device_id, name, source, 20, current=current)
         if result["status"] not in {"ok", "ok_empty"}:
             raise ValueError(f"Source check failed ({result['status']}): {result['reason']}. No files changed.")
-        current = updated["firmware_index"].get(device_id, {}).get("releases", [])
         accepted, reason, releases = prepare_release_update(current, result["releases"], result.get("used_source", source), result["status"])
         if not accepted:
             raise ValueError(f"Source check rejected: {reason}. No files changed.")
