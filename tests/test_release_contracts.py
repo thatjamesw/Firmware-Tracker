@@ -16,6 +16,17 @@ from generate_index import build_device_download_pages
 from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
 
 
+EPSON_JP_URL = 'https://www.epson.jp/support/portal/download/ew-m973a3t.htm'
+EPSON_LIST = """<div id="ファームウェア_macOS_Golden_Gate"></div>
+<div class="cmn-download-box">
+<div class="cmn-download-box__title">最新ファームウェア・アップデーター</div>
+<div>バージョン：OP09QA</div><a href="/dl_soft/readme/47299.htm">Details</a></div>""".encode()
+EPSON_DETAILS = """<dl><dt>製品型番</dt><dd>EW-M973A3T</dd>
+<dt>ソフトウェア名称</dt><dd>最新ファームウェア・アップデーター</dd>
+<dt>Ver/Rev</dt><dd>OP09QA</dd><dt>公開日</dt><dd>2026年11月11日</dd></dl>
+<a href="/dl_soft/file/47299/FWCJ21TL_OP09QA.dmg">Mac</a>""".encode()
+
+
 MERLIN_FEED_URL = 'https://sourceforge.net/projects/asuswrt-merlin/rss?path=/RT-AX86U/Release'
 MERLIN_STABLE_ITEM = (
     b'<item><title>/RT-AX86U/Release/RT-AX86U_3004_388.13_0.zip</title>'
@@ -67,6 +78,7 @@ class ReleaseContractTests(unittest.TestCase):
     def test_all_registered_sources_share_the_contract(self):
         fixtures = Path(__file__).parent / 'fixtures'
         cases = [
+            ('epson_japan_firmware', macos, {'url': EPSON_JP_URL}, EPSON_LIST + EPSON_DETAILS),
             ('epson_downloads', macos, {'kind': 'Driver', 'os': 'macOS Golden Gate 27'},
              b'<title>ET-8550 Support</title><select id="operating-system"><option selected value="macOS Golden Gate 27"></option></select>'
              b'<div class="support-resource"><span class="support-resource__title">Driver (v13.51)</span>'
@@ -116,14 +128,32 @@ class ReleaseContractTests(unittest.TestCase):
                 b'<div class="support-resource"><span class="support-resource__title">Firmware Recovery Tool (vOP10QA)</span>'
                 b'<div class="support-resource__attribute">v.OP10QA</div><div class="support-resource__attribute">20-Nov-2026</div>'
                 b'<div class="support-resource__attribute">38 MB</div><div class="support-resource__attribute">.dmg</div></div>')
-        with patch.object(macos, 'fetch_bytes', return_value=html):
+        with patch.object(macos, 'fetch_bytes', side_effect=[html, EPSON_LIST, EPSON_DETAILS]) as fetch:
             result = ffd.process_device('epson', 'ET-8550', source, 1)
-            self.assertEqual(ffd.build_device_health(result, {}, 'now')['status'], 'manual_fallback')
+            self.assertEqual(ffd.build_device_health(result, {}, 'now')['status'], 'ok')
+            latest, = result['releases']
+            self.assertEqual((latest['version'], latest['released_time']), ('OP09QA', '2026-11-11'))
+            self.assertEqual(fetch.call_args.args[0], 'https://www.epson.jp/dl_soft/readme/47299.htm')
+            self.assertEqual(latest['evidence']['source_url'], fetch.call_args.args[0])
         live = html.replace(b'Recovery Tool', b'Updater')
         with patch.object(macos, 'fetch_bytes', return_value=live):
             self.assertEqual(macos.sync_epson(source, 1)[0]['version'], 'OP10QA')
             self.assertEqual(macos.sync_epson(dict(source, kind='Driver'), 1), [])
             self.assertEqual(macos.sync_epson(dict(source, os='macOS Tahoe 26'), 1), [])
+
+    def test_epson_japan_requires_matching_package_and_catalogue(self):
+        source = {'type': 'epson_japan_firmware', 'url': EPSON_JP_URL}
+        for old, new in [(b'FWCJ21TL', b'FWCJ22TL'), (b'OP09QA', b'OP10QA'), (b'.dmg', b'.exe'),
+                         (b'EW-M973A3T', b'EW-M873T')]:
+            with self.subTest(old=old), patch.object(macos, 'fetch_bytes',
+                                                     side_effect=[EPSON_LIST, EPSON_DETAILS.replace(old, new)]):
+                self.assertEqual(macos.sync_epson_japan(source, 1), [])
+
+    def test_epson_newer_month_can_have_lower_day(self):
+        builds = ['OP28P8', 'OP16Q4', 'OP04Q6', 'OP09QA']
+        for before, after in zip(builds, builds[1:]):
+            self.assertEqual(common.compare_versions(after, before), 1)
+            self.assertFalse(ffd.should_accept_release_update([release(after)], [release(before)], {})[0])
 
     def test_resolve_filters_studio_beta_and_non_mac_releases(self):
         data = {'downloads': [{'type': 'Product Release', 'numericDate': 1797321610000, 'date': 'Last Tuesday',

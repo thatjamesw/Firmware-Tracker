@@ -28,6 +28,7 @@ VENDOR_DOMAINS = {
     "final_cut_downloads": ("itunes.apple.com",),
     "apple_support": ("apple.com",),
     "epson_downloads": ("epson.eu", "epson.co.uk"),
+    "epson_japan_firmware": ("epson.jp",),
     "resolve_downloads": ("blackmagicdesign.com",),
     "lightroom_downloads": ("helpx.adobe.com",),
     "calibrite_downloads": ("calibrite.com",),
@@ -44,7 +45,7 @@ DEFAULT_CATEGORIES = {
     "apple_support": "Apple", "bambu_wiki": "3D Printer", "tplink_downloads": "Networking",
     "playstation_support": "Gaming", "pihole_releases": "Networking", "byd_release_notes": "Vehicles",
     "merlin_releases": "Networking",
-    "epson_downloads": "Printing",
+    "epson_downloads": "Printing", "epson_japan_firmware": "Printing",
     "final_cut_downloads": "Creative software", "resolve_downloads": "Creative software",
     "lightroom_downloads": "Creative software", "calibrite_downloads": "Creative software",
 }
@@ -133,6 +134,8 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
             source["fallback_source"]["mdl"] = source["mdl"]
     elif kind == "epson_downloads":
         source["kind"] = variant or source.get("kind", "")
+        if source["kind"] != "Firmware Updater":
+            source.pop("fallback_source", None)
         source["os"] = parse_qs(urlparse(url).query).get("selected-os", [""])[0]
     elif kind == "godox_listing":
         source["title_contains"] = model or source.get("title_contains", "")

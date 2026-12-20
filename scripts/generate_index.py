@@ -104,6 +104,8 @@ def generate_summary_markdown(payload: dict) -> str:
             )
             latest = get_latest_active_release(releases if isinstance(releases, list) else [])
             if latest:
+                if latest.get("evidence", {}).get("type") == "epson_japan_firmware":
+                    source_type = "epson_japan_firmware"
                 version = str(latest.get("version") or "-")
                 released = str(latest.get("released_time") or "-")
                 age = format_age(age_days(released))

@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-20T10:04:59Z
+Generated (UTC): 2026-12-20T10:12:37Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Generated (UTC): 2026-12-20T10:04:59Z
 | Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 2 months | pihole_releases | ok |
 | Networking | TP-Link Deco BE65 v2 | 1.3.6 Build 26111812 | 2026-11-26 | 24 days | tplink_downloads | ok |
-| Printing | Epson ET-8550 Firmware | OP09QA | - | - | epson_downloads | manually verified |
+| Printing | Epson ET-8550 Firmware | OP09QA | 2026-11-11 | 1 month | epson_japan_firmware | ok |
 | Printing | Epson ET-8550 Printer Driver (Mac) | 13.51 | 2026-11-20 | 1 month | epson_downloads | ok |
 | Printing | Epson ET-8550 Scan 2 (Mac) | 6.7.84.0 | 2025-09-18 | 1 year | epson_downloads | ok |
 | Printing | Epson ET-8550 Software Updater (Mac) | 3.01 | 2026-07-07 | 5 months | epson_downloads | ok |

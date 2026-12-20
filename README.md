@@ -31,9 +31,15 @@ Static firmware-tracking site that deploys on GitHub Pages and syncs from offici
 
 The ET-8550 has separate entries for firmware, the printer driver, Scan 2 and
 Software Updater. The parser checks the selected macOS version and ignores
-recovery tools. When Epson omits the regular Firmware Updater, the tracker shows
-a **Manually verified** version. Recheck that version in Epson Download Center
-and update the firmware fallback and verification timestamp in `data/devices.json`.
+recovery tools. If Europe has no usable firmware entry, the tracker follows
+the current Mac firmware link from [Epson Japan's EW-M973A3T catalogue](https://www.epson.jp/support/portal/download/ew-m973a3t.htm).
+It requires the catalogue and detail versions to agree and the same
+`FWCJ21TL_OP…dmg` package family as the [ET-8550 Download Center listing](https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB).
+[Epson Japan's OP09QA notes](https://www.epson.jp/dl_soft/readme/47299.htm)
+describe a shared package with changes for overseas models. Japanese dates
+refer to the shared package. Confirm regional availability on the printer
+or through Epson Software Updater. Use the local updater for installation.
+
 When changing macOS targets, update both `selected-os` in the URL and `os` for
 each Epson source. In Manage Devices, use the component name as the variant.
 
