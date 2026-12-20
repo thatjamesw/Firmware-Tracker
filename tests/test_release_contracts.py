@@ -435,7 +435,9 @@ class ReleaseContractTests(unittest.TestCase):
                    'firmware_index': {name: {'releases': [release()]} for name in ('failed', 'healthy')}}
         def sync(name, source, timeout):
             if name == 'Failed':
-                raise urllib.error.HTTPError('https://example.com', 503, 'Unavailable', {}, None)
+                error = urllib.error.HTTPError('https://example.com', 503, 'Unavailable', {}, None)
+                self.addCleanup(error.close)
+                raise error
             return [release('2.0')]
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'

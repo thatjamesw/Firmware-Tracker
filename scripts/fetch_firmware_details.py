@@ -19,10 +19,6 @@ from jsonschema import ValidationError, validate as jsonschema_validate
 from health import build_sync_status
 from discovery import review_scan
 from sources import SOURCE_VENDOR, SYNC_HANDLERS
-from sources import apple as apple_source
-from sources import atomos as atomos_source
-from sources import bambu as bambu_source
-from sources import tplink as tplink_source
 from network import (
     configure_fetch,
     device_fetch_seconds,
@@ -450,13 +446,6 @@ def main() -> int:
         return 2
 
     return 0
-
-
-# Backward-compatible exports used by tests.
-sync_bambu_wiki = bambu_source.sync_bambu_wiki
-sync_atomos_support = atomos_source.sync_atomos_support
-sync_apple_support = apple_source.sync_apple_support
-sync_tplink_downloads = tplink_source.sync_tplink_downloads
 
 
 if __name__ == "__main__":

@@ -30,3 +30,17 @@ class HealthTests(unittest.TestCase):
         update_health(payload, "camera", None)
         self.assertEqual(status["vendor_health"]["sony"]["status"], "ok")
         self.assertEqual(status["max_issue_streak_days"], 0)
+
+    def test_sync_status_tracks_issue_streak_days(self) -> None:
+        prior = {"issue_streaks": {"dji:wa150": 2}}
+        results = [
+            {"device_id": "wa150", "status": "error", "reason": "HTTP Error 404", "vendor": "dji"},
+            {"device_id": "wa520", "status": "ok", "reason": "", "vendor": "dji"},
+        ]
+
+        status = build_sync_status(results, prior)
+        self.assertEqual(status["max_issue_streak_days"], 3)
+        self.assertEqual(status["issue_streaks"]["dji:wa150"], 3)
+        self.assertEqual(status["issues"][0]["streak_days"], 3)
+        self.assertEqual(status["device_health"]["wa150"]["consecutive_failures"], 1)
+        self.assertEqual(status["device_health"]["wa520"]["consecutive_failures"], 0)

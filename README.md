@@ -67,6 +67,23 @@ and keeps the last successful live-check timestamp. Update the fallback release
 after verifying a newer version on the official Atomos page; the live parser
 takes priority whenever automated access is available again.
 
+## Where to make changes
+
+| Change | File |
+| --- | --- |
+| Scan orchestration, fallback order and reporting | `scripts/fetch_firmware_details.py` |
+| HTTP retries, time budgets and shared responses | `scripts/network.py` |
+| Version comparisons, release validation and history | `scripts/releases.py` |
+| Device and vendor health for scans and edits | `scripts/health.py` |
+| Manufacturer parsing and cached evidence extraction | `scripts/sources/<vendor>.py` |
+| Advisory comparisons and fingerprints | `scripts/discovery.py` |
+| Device filtering, sorting, freshness and seen versions | `docs/firmware.js` |
+| Daily messages and tuning controls | `docs/signals.js` |
+| Browser UI and event handling | `docs/app.js` |
+
+The browser loads the generated device files and both feature scripts before
+`app.js`. No bundler is required.
+
 ## Local usage
 
 ```bash

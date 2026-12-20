@@ -208,6 +208,7 @@ class RobustParserTests(unittest.TestCase):
                             'treat_404_as_empty': True, 'allow_empty': allow_empty}
                 source = {'type': 'dji_downloads', 'url': 'https://example.com/primary', 'fallback_source': fallback}
                 error = urllib.error.HTTPError(fallback['url'], 404, 'Not Found', {}, None)
+                self.addCleanup(error.close)
                 with patch.object(ffd, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
                     result = ffd._process_device('camera', 'Camera', source, 5)
                 self.assertEqual(sync.call_count, 2)
@@ -289,6 +290,7 @@ class RobustParserTests(unittest.TestCase):
     def test_atomos_access_denied_explains_the_source_failure(self):
         url = 'https://www.atomos.com/product-support/'
         error = urllib.error.HTTPError(url, 403, 'Forbidden', {}, None)
+        self.addCleanup(error.close)
         with patch.object(atomos, 'fetch_bytes', side_effect=error):
             with self.assertRaisesRegex(RuntimeError, 'blocked automated firmware checks.*403'):
                 atomos.sync_atomos_support({'url': url, 'model': 'Ninja V'}, 5)
@@ -304,6 +306,7 @@ class RobustParserTests(unittest.TestCase):
             },
         }
         error = urllib.error.HTTPError(source['url'], 403, 'Forbidden', {}, None)
+        self.addCleanup(error.close)
         with patch.object(atomos, 'fetch_bytes', side_effect=error):
             result = _process_device('atomos_ninja_v', 'Atomos Ninja V', source, 5)
         self.assertEqual(result['status'], 'ok')
@@ -318,6 +321,7 @@ class RobustParserTests(unittest.TestCase):
     def test_atomos_other_http_errors_are_preserved(self):
         url = 'https://www.atomos.com/product-support/'
         error = urllib.error.HTTPError(url, 503, 'Unavailable', {}, None)
+        self.addCleanup(error.close)
         with patch.object(atomos, 'fetch_bytes', side_effect=error):
             with self.assertRaises(urllib.error.HTTPError) as caught:
                 atomos.sync_atomos_support({'url': url, 'model': 'Ninja V'}, 5)
