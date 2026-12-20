@@ -25,7 +25,7 @@ def prior(version, date="2026-12-14"):
 
 class FeedTests(unittest.TestCase):
     def setUp(self):
-        self.sources = json.loads(sync.DATA_FILE.read_text())["sources"]["device_sources"]
+        self.sources = json.loads((Path(__file__).parent / "fixtures/parser-sources.json").read_text())
 
     def check(self, key, current=None):
         return sync.process_device(key, key, self.sources[key], 1, current=current)

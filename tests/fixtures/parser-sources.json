@@ -1,0 +1,167 @@
+{
+  "apple_ios": {
+    "type": "apple_support",
+    "kind": "ios",
+    "page_url": "https://support.apple.com/en-us/100100",
+    "url": "https://gdmf.apple.com/v2/pmv",
+    "fallback_sources": [
+      {
+        "type": "apple_support",
+        "kind": "ios",
+        "url": "https://developer.apple.com/news/releases/rss/releases.rss"
+      },
+      {
+        "type": "apple_support",
+        "kind": "ios",
+        "url": "https://support.apple.com/en-us/100100"
+      }
+    ]
+  },
+  "apple_macos": {
+    "type": "apple_support",
+    "kind": "macos",
+    "page_url": "https://support.apple.com/en-us/100100",
+    "url": "https://gdmf.apple.com/v2/pmv",
+    "fallback_sources": [
+      {
+        "type": "apple_support",
+        "kind": "macos",
+        "url": "https://developer.apple.com/news/releases/rss/releases.rss"
+      },
+      {
+        "type": "apple_support",
+        "kind": "macos",
+        "url": "https://support.apple.com/en-us/100100"
+      }
+    ]
+  },
+  "apple_watchos": {
+    "type": "apple_support",
+    "kind": "watchos",
+    "page_url": "https://support.apple.com/en-us/100100",
+    "url": "https://developer.apple.com/news/releases/rss/releases.rss",
+    "fallback_sources": [
+      {
+        "type": "apple_support",
+        "kind": "watchos",
+        "url": "https://gdmf.apple.com/v2/pmv"
+      },
+      {
+        "type": "apple_support",
+        "kind": "watchos",
+        "url": "https://support.apple.com/en-us/100100"
+      }
+    ]
+  },
+  "homepod_mini_2": {
+    "type": "apple_support",
+    "page_url": "https://support.apple.com/en-us/108045",
+    "url": "https://gdmf.apple.com/v2/pmv",
+    "kind": "homepod",
+    "device_identifier": "AudioAccessory11,1",
+    "fallback_source": {
+      "type": "apple_support",
+      "url": "https://support.apple.com/en-us/108045",
+      "kind": "homepod"
+    }
+  },
+  "airpods_pro_3": {
+    "type": "apple_support",
+    "kind": "airpods",
+    "model": "AirPods Pro 3",
+    "page_url": "https://support.apple.com/106340",
+    "url": "https://api.appledb.dev/ios/Bluetooth%20Headset%20Firmware/main.json",
+    "fallback_source": {
+      "type": "apple_support",
+      "kind": "airpods",
+      "model": "AirPods Pro 3",
+      "url": "https://support.apple.com/106340"
+    }
+  },
+  "sony_70200gm2": {
+    "type": "sony_cscs",
+    "page_url": "https://www.sony.com/electronics/support/lenses-e-mount-lenses/sel70200gm2/downloads",
+    "mdl": "SEL70200GM2",
+    "lang": "en",
+    "area": "us",
+    "url": "https://alphauniverse.com/firmware/",
+    "fallback_source": {
+      "type": "sony_cscs",
+      "mdl": "SEL70200GM2",
+      "lang": "en",
+      "area": "us"
+    }
+  },
+  "sony_a1ii": {
+    "type": "sony_cscs",
+    "page_url": "https://www.sony.com/electronics/support/e-mount-body-ilce-1-series/ilce-1m2/downloads",
+    "mdl": "ILCE-1M2",
+    "lang": "en",
+    "area": "us",
+    "url": "https://alphauniverse.com/firmware/",
+    "fallback_source": {
+      "type": "sony_cscs",
+      "mdl": "ILCE-1M2",
+      "lang": "en",
+      "area": "us"
+    }
+  },
+  "sony_1635gm2": {
+    "type": "sony_cscs",
+    "page_url": "https://www.sony.com/electronics/support/lenses-e-mount-lenses/sel1635gm2/downloads",
+    "mdl": "SEL1635GM2",
+    "lang": "en",
+    "area": "us",
+    "url": "https://alphauniverse.com/firmware/",
+    "fallback_source": {
+      "type": "sony_cscs",
+      "mdl": "SEL1635GM2",
+      "lang": "en",
+      "area": "us",
+      "allow_empty": true
+    }
+  },
+  "wa150": {
+    "type": "dji_downloads",
+    "url": "https://www.dji.com/fi/mini-5-pro/downloads",
+    "fallback_sources": [
+      {
+        "type": "dji_downloads",
+        "url": "https://www.dji.com/global/mini-5-pro/downloads"
+      },
+      {
+        "type": "dji_downloads",
+        "url": "https://www.dji.com/fi/mobile/mini-5-pro/downloads"
+      },
+      {
+        "type": "dji_downloads",
+        "url": "https://www.dji.com/fi/downloads/products/mini-5-pro#doc"
+      },
+      {
+        "type": "dji_downloads",
+        "url": "https://www.dji.com/downloads/products/mini-5-pro#doc"
+      }
+    ]
+  },
+  "epson_et8550_firmware": {
+    "type": "epson_downloads",
+    "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
+    "kind": "Firmware Updater",
+    "os": "macOS Golden Gate 27",
+    "fallback_source": {
+      "type": "epson_japan_firmware",
+      "url": "https://www.epson.jp/support/portal/download/ew-m973a3t.htm",
+      "requires_date": true
+    }
+  },
+  "playstation_5": {
+    "type": "playstation_support",
+    "url": "https://www.playstation.com/en-gb/support/hardware/ps5/system-software-info/",
+    "fallback_sources": [
+      {
+        "type": "playstation_support",
+        "url": "https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/"
+      }
+    ]
+  }
+}

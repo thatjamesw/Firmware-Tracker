@@ -38,12 +38,12 @@ def build_device_source_types(device_sources: dict) -> dict:
     return out
 
 
-def age_days(released_time: str) -> int | None:
+def age_days(released_time: str, now=None) -> int | None:
     try:
         dt = datetime.fromisoformat(released_time)
     except ValueError:
         return None
-    now = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    now = (now or datetime.now(timezone.utc)).replace(hour=0, minute=0, second=0, microsecond=0)
     rel = dt.replace(tzinfo=timezone.utc)
     return max(0, (now - rel).days)
 
@@ -77,7 +77,8 @@ def build_issue_map(sync_status: dict) -> dict[str, str]:
     return out
 
 
-def generate_summary_markdown(payload: dict) -> str:
+def generate_summary_markdown(payload: dict, now=None) -> str:
+    now = now or datetime.now(timezone.utc)
     categories = payload.get("categories", {})
     firmware_index = payload.get("firmware_index", {})
     sources = payload.get("sources", {})
@@ -108,7 +109,7 @@ def generate_summary_markdown(payload: dict) -> str:
                     source_type = "epson_japan_firmware"
                 version = str(latest.get("version") or "-")
                 released = str(latest.get("released_time") or "-")
-                age = format_age(age_days(released))
+                age = format_age(age_days(released, now))
             else:
                 version = "-"
                 released = "-"
@@ -133,7 +134,7 @@ def generate_summary_markdown(payload: dict) -> str:
     lines = [
         "# Firmware Summary",
         "",
-        f"Generated (UTC): {datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}",
+        f"Generated (UTC): {now.strftime('%Y-%m-%dT%H:%M:%SZ')}",
         "",
         "| Category | Device | Latest | Released | Age | Source | Status |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -146,9 +147,7 @@ def generate_summary_markdown(payload: dict) -> str:
     return "\n".join(lines)
 
 
-def main() -> None:
-    payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
-
+def render_assets(payload: dict, now=None) -> dict[Path, str]:
     categories = payload.get("categories", {})
     firmware_index = payload.get("firmware_index", {})
     sources = payload.get("sources", {})
@@ -156,8 +155,6 @@ def main() -> None:
     sync_status = sources.get("sync_status", {})
     device_download_pages = build_device_download_pages(device_sources)
     device_source_types = build_device_source_types(device_sources)
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     categories_js = "// Auto-generated categories index\n\nconst CATEGORIES = "
     categories_js += json.dumps(categories, ensure_ascii=True, separators=(",", ":"))
@@ -179,14 +176,20 @@ def main() -> None:
     )
     config_js += ";\n"
 
-    (OUTPUT_DIR / "categories.js").write_text(categories_js, encoding="utf-8")
-    (OUTPUT_DIR / "index.js").write_text(index_js, encoding="utf-8")
-    (OUTPUT_DIR / "config.js").write_text(config_js, encoding="utf-8")
-    SUMMARY_FILE.write_text(generate_summary_markdown(payload), encoding="utf-8")
+    return {
+        OUTPUT_DIR / "categories.js": categories_js,
+        OUTPUT_DIR / "index.js": index_js,
+        OUTPUT_DIR / "config.js": config_js,
+        SUMMARY_FILE: generate_summary_markdown(payload, now),
+    }
 
-    print(
-        f"Generated {(OUTPUT_DIR / 'categories.js')}, {(OUTPUT_DIR / 'index.js')}, {(OUTPUT_DIR / 'config.js')}, and {SUMMARY_FILE}"
-    )
+
+def main() -> None:
+    payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    for path, content in render_assets(payload).items():
+        path.write_text(content, encoding="utf-8")
+        print(f"Generated {path}")
 
 
 if __name__ == "__main__":

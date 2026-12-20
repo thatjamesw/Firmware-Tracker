@@ -17,8 +17,7 @@ from tests.release_fixture import release
 class ScanTests(unittest.TestCase):
     def test_devices_json_conforms_to_schema(self) -> None:
         payload = json.loads((ROOT / "data" / "devices.json").read_text(encoding="utf-8"))
-        # Raises on validation failure.
-        ffd.validate_payload_schema(payload)
+        ffd.validate_data(payload)
 
     def test_process_device_uses_fallback_source(self) -> None:
         def fake_sync(device_name: str, source: dict[str, str], timeout: int):

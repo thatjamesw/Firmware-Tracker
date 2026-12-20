@@ -11,37 +11,17 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from fetch_firmware_details import (
-    DATA_FILE, list_tracked_devices, process_device, validate_payload_schema,
+from fetch_firmware_details import process_device
+from validate_data import (
+    DATA_FILE, VENDOR_DOMAINS, list_tracked_devices, parse_data, validate_data, validate_source,
 )
 from releases import prepare_release_update
 from health import update_health
-from sources import SOURCE_VENDOR
-from sources.apple import AIRPODS_URL
 from network import configure_fetch
 from sources.common import write_json_atomic
 from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
 from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
 
-VENDOR_DOMAINS = {
-    "dji_downloads": ("dji.com",),
-    "sony_cscs": ("sony.com", "sony.co.uk", "sony.co.jp", "alphauniverse.com"),
-    "godox_listing": ("godox.com",),
-    "final_cut_downloads": ("itunes.apple.com",),
-    "apple_support": ("apple.com",),
-    "epson_downloads": ("epson.eu", "epson.co.uk"),
-    "epson_japan_firmware": ("epson.jp",),
-    "resolve_downloads": ("blackmagicdesign.com",),
-    "lightroom_downloads": ("helpx.adobe.com",),
-    "calibrite_downloads": ("calibrite.com",),
-    "atomos_support": ("atomos.com",),
-    "bambu_wiki": ("bambulab.com",),
-    "tplink_downloads": ("tp-link.com",),
-    "playstation_support": ("playstation.com",),
-    "pihole_releases": ("github.com",),
-    "byd_release_notes": ("byd.no", "bydauto.dk"),
-    "merlin_releases": ("sourceforge.net",),
-}
 DEFAULT_CATEGORIES = {
     "sony_cscs": "Cameras", "atomos_support": "Cameras", "godox_listing": "Lighting",
     "apple_support": "Apple", "bambu_wiki": "3D Printer", "tplink_downloads": "Networking",
@@ -74,39 +54,6 @@ def infer_type(url: str) -> str:
         if any(host == d or host.endswith("." + d) for d in domains):
             return kind
     raise ValueError("This vendor is not supported automatically. Choose static for a manual entry.")
-
-
-def validate_source(source: dict) -> None:
-    kind = source.get("type")
-    if kind not in SOURCE_VENDOR:
-        raise ValueError("Unknown source type")
-    url = source.get("url") or source.get("page_url", "")
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Use an official HTTPS support/download page without credentials")
-    if kind != "static" and not (kind == "apple_support" and url == AIRPODS_URL and source.get("kind") == "airpods"):
-        host = parsed.hostname.lower()
-        if not any(host == d or host.endswith("." + d) for d in VENDOR_DOMAINS[kind]):
-            raise ValueError(f"Use an official {SOURCE_VENDOR[kind]} domain for this source")
-    if kind == "pihole_releases" and not PIHOLE_RELEASES_URL.fullmatch(url):
-        raise ValueError("Use the official GitHub releases page for Pi-hole Core, Web or FTL")
-    if kind == "merlin_releases" and not MERLIN_RELEASE_FEED_URL.fullmatch(url):
-        raise ValueError("Use the Asuswrt-Merlin RSS feed for the exact model's Release folder")
-    fields = {
-        "sony_cscs": ("mdl",), "godox_listing": ("title_contains",),
-        "apple_support": ("kind",), "epson_downloads": ("kind", "os"),
-        "bambu_wiki": ("series",), "tplink_downloads": ("model", "hardware_version"),
-    }
-    for field in fields.get(kind, ()):
-        if not source.get(field):
-            raise ValueError(f"{kind} needs {field}; fill in the model or variant field")
-    if kind == "atomos_support" and not (source.get("model") or source.get("article_id")):
-        raise ValueError("atomos_support needs model; use the exact product heading, for example Ninja V")
-    if kind == "apple_support":
-        if source["kind"] not in {"ios", "macos", "watchos", "airpods", "homepod"}:
-            raise ValueError("Apple variant must be ios, macos, watchos, airpods, or homepod")
-        if source["kind"] == "airpods" and not source.get("model"):
-            raise ValueError("AirPods needs the exact model name from Apple's firmware matrix")
 
 
 def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
@@ -177,6 +124,8 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
         raise ValueError("Unknown empty-result policy")
     if empty_policy in {"allow", "reject"}:
         source["allow_empty"] = empty_policy == "allow"
+    if not url:
+        raise ValueError("Use an official HTTPS support/download page")
     validate_source(source)
     return source
 
@@ -229,7 +178,7 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         updated["firmware_index"][device_id] = {"releases": releases}
         update_health(updated, device_id, result)
         report = {"action": action, "device_id": device_id, "name": name, "category": category_id, "source": source, "status": result["status"], "detected_releases": result["releases"]}
-    validate_payload_schema(updated)
+    validate_data(updated)
     return updated, report
 
 
@@ -242,8 +191,7 @@ def main() -> int:
     args = parser.parse_args()
     form = json.loads(args.form_json.read_text() if args.form_json else os.environ.get("DEVICE_FORM_JSON", "{}"))
     original = args.data_file.read_text(encoding="utf-8")
-    payload = json.loads(original)
-    validate_payload_schema(payload)
+    payload = parse_data(original)
     configure_fetch(2, 1.5)
     updated, report = apply_change(payload, form)
     rendered = json.dumps(report, indent=2, ensure_ascii=True) + "\n"

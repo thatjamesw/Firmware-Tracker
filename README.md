@@ -319,20 +319,16 @@ above to inspect findings without saving new baselines.
 
 ## Automated Testing (No Local Setup)
 
-- The `CI` workflow (`.github/workflows/ci.yml`) runs the full suite on every pull request, including generated firmware updates. Its `test` check is required to merge into `main`.
-  - installs dependencies
-  - lints workflow files and audits Python and JavaScript dependencies
-  - runs unit/parser/schema tests
-  - runs `scripts/generate_index.py` as a build smoke test
-  - runs `scripts/smoke_test_frontend.py` to verify generated browser assets and script wiring
-  - runs desktop and mobile Chromium browser tests
+- The `CI` workflow keeps the required `test` check on every pull request. It lints workflows and runs `bash scripts/check_site.sh --tests` to validate the data, generate assets, smoke-test the site and run Python and JavaScript tests.
+- Full CI also audits dependencies and runs desktop and mobile Chromium tests. These steps are skipped only if the diff against the PR base changes just `sources.sync_status` and its generated outputs. CI reproduces the assets at the recorded summary time and checks them byte for byte. Any uncertainty runs full CI.
+- Run `python scripts/validate_data.py` offline to check the schema, source domains, IDs, release versions and health totals. Vendor parser fixtures live in `tests/fixtures/parser-sources.json` so removing a tracked device keeps parser coverage intact.
 - The `Update and Deploy Firmware Tracker` workflow (`.github/workflows/update-and-deploy.yml`) scans on the schedule or on manual dispatch and deploys on relevant pushes to `main`.
   - skips a scheduled attempt only when today's scan is merged and the current site inputs are published
   - fetches official firmware data with regression guardrails enabled
   - regenerates browser assets + markdown summary
-  - opens/updates an automation PR for generated file changes and enables auto-merge
+  - opens or updates the automation PR with version changes, history edits and source notes, then enables auto-merge
   - reports scan results and timing in the Actions summary, including failed scans
-  - on pushes to `main`, builds and deploys the site from the merged data
+  - on relevant pushes to `main`, validates and builds with read-only repository access, then deploys in a separate Pages job
 
 CI, sync, and device-management workflows all use Python 3.15. CI and device management use Node 26 LTS.
 CI uses npm 12 for package installation and dependency auditing.

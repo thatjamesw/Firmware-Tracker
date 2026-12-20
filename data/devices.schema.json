@@ -2,64 +2,45 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Firmware Tracker Devices",
   "type": "object",
-  "required": [
-    "sources",
-    "categories",
-    "firmware_index"
-  ],
+  "required": ["sources", "categories", "firmware_index"],
   "properties": {
     "sources": {
       "type": "object",
-      "required": [
-        "device_sources"
-      ],
       "properties": {
         "device_sources": {
           "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/source"
-          }
-        }
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/source"}
+        },
+        "sync_status": {"$ref": "#/$defs/syncStatus"}
       },
-      "additionalProperties": true
+      "required": ["device_sources"],
+      "additionalProperties": false
     },
     "categories": {
       "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
       "additionalProperties": {
         "type": "object",
-        "required": [
-          "title",
-          "devices"
-        ],
         "properties": {
-          "title": {
-            "type": "string"
-          },
+          "title": {"$ref": "#/$defs/text"},
           "devices": {
             "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
+            "propertyNames": {"$ref": "#/$defs/id"},
+            "additionalProperties": {"$ref": "#/$defs/text"}
           }
         },
+        "required": ["title", "devices"],
         "additionalProperties": false
       }
     },
     "firmware_index": {
       "type": "object",
+      "propertyNames": {"$ref": "#/$defs/id"},
       "additionalProperties": {
         "type": "object",
-        "required": [
-          "releases"
-        ],
-        "properties": {
-          "releases": {
-            "type": "array",
-            "items": {
-              "$ref": "#/$defs/release"
-            }
-          }
-        },
+        "properties": {"releases": {"type": "array", "items": {"$ref": "#/$defs/release"}}},
+        "required": ["releases"],
         "additionalProperties": false
       }
     }
@@ -67,43 +48,32 @@
   "$defs": {
     "release": {
       "type": "object",
-      "required": [
-        "version",
-        "released_time",
-        "release_note",
-        "active"
-      ],
+      "required": ["version", "released_time", "release_note", "active"],
       "properties": {
-        "version": {
-          "type": "string"
-        },
-        "released_time": {
-          "type": "string"
-        },
+        "version": {"$ref": "#/$defs/text"},
+        "released_time": {"anyOf": [{"const": ""}, {"type": "string", "format": "date"}, {"$ref": "#/$defs/timestamp"}]},
         "release_note": {
           "type": "object",
-          "properties": {
-            "en": {
-              "type": "string"
-            }
-          },
-          "required": [
-            "en"
-          ],
+          "properties": {"en": {"type": "string"}},
+          "required": ["en"],
           "additionalProperties": true
         },
         "arb": {},
-        "active": {
-          "type": "boolean"
+        "active": {"type": "boolean"},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "date_precision": {"const": "unknown"},
+        "evidence": {
+          "type": "object",
+          "properties": {"type": {"$ref": "#/$defs/text"}, "text": {"type": "string"}, "source_url": {"$ref": "#/$defs/https"}},
+          "required": ["type", "text", "source_url"],
+          "additionalProperties": false
         }
       },
-      "additionalProperties": true
+      "additionalProperties": false
     },
     "source": {
       "type": "object",
-      "required": [
-        "type"
-      ],
+      "required": ["type"],
       "properties": {
         "type": {
           "type": "string",
@@ -128,74 +98,32 @@
             "static"
           ]
         },
-        "url": {
-          "type": "string",
-          "minLength": 1
-        },
-        "page_url": {
-          "type": "string",
-          "minLength": 1
-        },
-        "release": {
-          "$ref": "#/$defs/release"
-        },
-        "os": {"type": "string", "minLength": 1},
-        "mdl": {
-          "type": "string",
-          "minLength": 1
-        },
-        "title_contains": {
-          "type": "string",
-          "minLength": 1
-        },
-        "page_count": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 20
-        },
-        "kind": {
-          "type": "string",
-          "minLength": 1
-        },
-        "model": {
-          "type": "string",
-          "minLength": 1
-        },
-        "article_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "series": {
-          "type": "string",
-          "minLength": 1
-        },
-        "hardware_version": {
-          "type": "string",
-          "minLength": 1
-        },
-        "allow_empty": {
-          "type": "boolean"
-        },
-        "allow_regression": {
-          "type": "boolean"
-        },
-        "treat_404_as_empty": {
-          "type": "boolean"
-        },
-        "requires_date": {
-          "type": "boolean"
-        },
-        "fallback_source": {
-          "$ref": "#/$defs/source"
-        },
-        "fallback_sources": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/source"
-          }
-        }
+        "url": {"$ref": "#/$defs/https"},
+        "page_url": {"$ref": "#/$defs/https"},
+        "release": {"$ref": "#/$defs/release"},
+        "os": {"$ref": "#/$defs/text"},
+        "mdl": {"$ref": "#/$defs/text"},
+        "title_contains": {"$ref": "#/$defs/text"},
+        "page_count": {"type": "integer", "minimum": 1, "maximum": 20},
+        "kind": {"$ref": "#/$defs/text"},
+        "model": {"$ref": "#/$defs/text"},
+        "article_id": {"$ref": "#/$defs/text"},
+        "series": {"$ref": "#/$defs/text"},
+        "hardware_version": {"$ref": "#/$defs/text"},
+        "allow_empty": {"type": "boolean"},
+        "allow_regression": {"type": "boolean"},
+        "treat_404_as_empty": {"type": "boolean"},
+        "requires_date": {"type": "boolean"},
+        "fallback_source": {"$ref": "#/$defs/source"},
+        "fallback_sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "minItems": 1},
+        "area": {"$ref": "#/$defs/text"},
+        "lang": {"$ref": "#/$defs/text"},
+        "device_identifier": {"$ref": "#/$defs/text"},
+        "expected_version_pattern": {"type": "string", "format": "regex", "minLength": 1},
+        "fallback_to_published_date": {"type": "boolean"},
+        "manual_verified_utc": {"$ref": "#/$defs/timestamp"}
       },
-      "additionalProperties": true,
+      "additionalProperties": false,
       "allOf": [
         {
           "if": {"properties": {"type": {"const": "epson_downloads"}}},
@@ -204,191 +132,197 @@
             "properties": {"kind": {"enum": ["Driver", "EPSON Scan 2", "Epson Software Updater", "Firmware Updater"]}}
           }
         },
+        {"if": {"properties": {"type": {"const": "dji_downloads"}}}, "then": {"required": ["url"]}},
+        {"if": {"properties": {"type": {"const": "sony_cscs"}}}, "then": {"required": ["mdl"]}},
         {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "dji_downloads"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url"
-            ]
-          }
+          "if": {"properties": {"type": {"const": "godox_listing"}}},
+          "then": {"required": ["url", "title_contains"]}
+        },
+        {"if": {"properties": {"type": {"const": "apple_support"}}}, "then": {"required": ["url", "kind"]}},
+        {
+          "if": {"properties": {"type": {"const": "atomos_support"}}},
+          "then": {"required": ["url"], "anyOf": [{"required": ["model"]}, {"required": ["article_id"]}]}
+        },
+        {"if": {"properties": {"type": {"const": "bambu_wiki"}}}, "then": {"required": ["url", "series"]}},
+        {
+          "if": {"properties": {"type": {"const": "tplink_downloads"}}},
+          "then": {"required": ["url", "model", "hardware_version"]}
         },
         {
           "if": {
             "properties": {
               "type": {
-                "const": "sony_cscs"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "mdl"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "godox_listing"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url",
-              "title_contains"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "apple_support"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url",
-              "kind"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "atomos_support"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url"
-            ],
-            "anyOf": [
-              {
-                "required": [
-                  "model"
-                ]
-              },
-              {
-                "required": [
-                  "article_id"
-                ]
-              }
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "bambu_wiki"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url",
-              "series"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "tplink_downloads"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "url",
-              "model",
-              "hardware_version"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "enum": ["playstation_support", "pihole_releases", "byd_release_notes", "merlin_releases",
-                         "epson_japan_firmware", "final_cut_downloads", "resolve_downloads", "lightroom_downloads", "calibrite_downloads"]
-              }
-            }
-          },
-          "then": {
-            "required": ["url"]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "static"
-              }
-            }
-          },
-          "then": {
-            "required": [
-              "release"
-            ]
-          }
-        },
-        {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "apple_support"
-              }
-            }
-          },
-          "then": {
-            "properties": {
-              "kind": {
                 "enum": [
-                  "ios",
-                  "macos",
-                  "watchos",
-                  "airpods",
-                  "homepod"
+                  "playstation_support",
+                  "pihole_releases",
+                  "byd_release_notes",
+                  "merlin_releases",
+                  "epson_japan_firmware",
+                  "final_cut_downloads",
+                  "resolve_downloads",
+                  "lightroom_downloads",
+                  "calibrite_downloads"
                 ]
               }
             }
-          }
+          },
+          "then": {"required": ["url"]}
+        },
+        {"if": {"properties": {"type": {"const": "static"}}}, "then": {"required": ["release"]}},
+        {
+          "if": {"properties": {"type": {"const": "apple_support"}}},
+          "then": {"properties": {"kind": {"enum": ["ios", "macos", "watchos", "airpods", "homepod"]}}}
         },
         {
-          "if": {
-            "properties": {
-              "type": {
-                "const": "apple_support"
-              },
-              "kind": {
-                "const": "airpods"
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          "then": {
-            "required": [
-              "model"
-            ]
-          }
+          "if": {"properties": {"type": {"const": "apple_support"}, "kind": {"const": "airpods"}}, "required": ["kind"]},
+          "then": {"required": ["model"]}
+        },
+        {
+          "if": {"properties": {"type": {"const": "static"}}},
+          "then": {"not": {"anyOf": [{"required": ["fallback_source"]}, {"required": ["fallback_sources"]}]}}
         }
-      ]
+      ],
+      "not": {"required": ["fallback_source", "fallback_sources"]}
+    },
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "https": {"type": "string", "pattern": "^https://[a-zA-Z0-9.-]+(:[0-9]+)?([/?#][^\\s]*)?$"},
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "optionalTimestamp": {"anyOf": [{"const": ""}, {"$ref": "#/$defs/timestamp"}]},
+    "deviceHealth": {
+      "type": "object",
+      "properties": {
+        "vendor": {"$ref": "#/$defs/text"},
+        "status": {
+          "enum": [
+            "ok",
+            "ok_empty",
+            "no_entries",
+            "error",
+            "transient_error",
+            "guardrail_rejected",
+            "missing_source",
+            "manual_fallback"
+          ]
+        },
+        "last_success_utc": {"$ref": "#/$defs/optionalTimestamp"},
+        "consecutive_failures": {"type": "integer", "minimum": 0},
+        "last_error_type": {"type": "string"},
+        "last_error_reason": {"type": "string"},
+        "manual_verified_utc": {"$ref": "#/$defs/optionalTimestamp"},
+        "firmware_fingerprint": {
+          "type": "object",
+          "properties": {"digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "version": {"$ref": "#/$defs/text"}},
+          "required": ["digest", "version"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["vendor", "status", "last_success_utc", "consecutive_failures", "last_error_type", "last_error_reason"],
+      "additionalProperties": false
+    },
+    "issue": {
+      "type": "object",
+      "properties": {
+        "device_id": {"$ref": "#/$defs/id"},
+        "vendor": {"$ref": "#/$defs/text"},
+        "status": {
+          "enum": [
+            "ok",
+            "ok_empty",
+            "no_entries",
+            "error",
+            "transient_error",
+            "guardrail_rejected",
+            "missing_source",
+            "manual_fallback"
+          ]
+        },
+        "reason": {"type": "string"},
+        "streak_days": {"type": "integer", "minimum": 0}
+      },
+      "required": ["device_id", "status", "reason"],
+      "additionalProperties": false
+    },
+    "vendorHealth": {
+      "type": "object",
+      "properties": {
+        "status": {"enum": ["ok", "issue", "transient_issue"]},
+        "ok_count": {"type": "integer", "minimum": 0},
+        "transient_count": {"type": "integer", "minimum": 0},
+        "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+        "last_success_utc": {"$ref": "#/$defs/optionalTimestamp"},
+        "consecutive_failures": {"type": "integer", "minimum": 0},
+        "last_error_type": {"type": "string"}
+      },
+      "required": [
+        "status",
+        "ok_count",
+        "transient_count",
+        "issues",
+        "last_success_utc",
+        "consecutive_failures",
+        "last_error_type"
+      ],
+      "additionalProperties": false
+    },
+    "syncStatus": {
+      "type": "object",
+      "properties": {
+        "last_run_utc": {"$ref": "#/$defs/timestamp"},
+        "device_health": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/deviceHealth"}
+        },
+        "vendor_health": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {"$ref": "#/$defs/vendorHealth"}
+        },
+        "health_counts": {
+          "type": "object",
+          "properties": {
+            "ok": {"type": "integer", "minimum": 0},
+            "ok_empty": {"type": "integer", "minimum": 0},
+            "no_entries": {"type": "integer", "minimum": 0},
+            "error": {"type": "integer", "minimum": 0},
+            "transient_error": {"type": "integer", "minimum": 0},
+            "guardrail_rejected": {"type": "integer", "minimum": 0},
+            "missing_source": {"type": "integer", "minimum": 0},
+            "manual_fallback": {"type": "integer", "minimum": 0}
+          },
+          "required": [
+            "ok",
+            "ok_empty",
+            "no_entries",
+            "error",
+            "transient_error",
+            "guardrail_rejected",
+            "missing_source",
+            "manual_fallback"
+          ],
+          "additionalProperties": false
+        },
+        "issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+        "transient_issues": {"type": "array", "items": {"$ref": "#/$defs/issue"}},
+        "issue_streaks": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "max_issue_streak_days": {"type": "integer", "minimum": 0}
+      },
+      "required": [
+        "last_run_utc",
+        "device_health",
+        "vendor_health",
+        "health_counts",
+        "issues",
+        "transient_issues",
+        "issue_streaks",
+        "max_issue_streak_days"
+      ],
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

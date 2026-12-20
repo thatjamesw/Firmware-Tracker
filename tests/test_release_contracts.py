@@ -54,7 +54,7 @@ class ReleaseContractTests(unittest.TestCase):
                          'https://support.d-imaging.sony.co.jp/www/cscs/firm/?mdl=SEL50F12GM&lang=en&area=us')
 
     def test_mini_5_pro_exhausted_sources_report_failure(self):
-        source = json.loads(ffd.DATA_FILE.read_text())['sources']['device_sources']['wa150']
+        source = json.loads((Path(__file__).parent / "fixtures/parser-sources.json").read_text())['wa150']
         urls = [source['url'], *(item['url'] for item in source['fallback_sources'])]
         self.assertEqual(urls[0], 'https://www.dji.com/fi/mini-5-pro/downloads')
         self.assertIn('https://www.dji.com/fi/mobile/mini-5-pro/downloads', urls)
@@ -126,7 +126,7 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(result['status'], 'ok')
 
     def test_epson_recovery_tool_is_never_a_firmware_release(self):
-        source = json.loads(ffd.DATA_FILE.read_text())['sources']['device_sources']['epson_et8550_firmware']
+        source = json.loads((Path(__file__).parent / "fixtures/parser-sources.json").read_text())['epson_et8550_firmware']
         html = (b'<title>ET-8550</title><select id="operating-system"><option selected value="macOS Golden Gate 27"></option></select>'
                 b'<div class="support-resource"><span class="support-resource__title">Firmware Recovery Tool (vOP10QA)</span>'
                 b'<div class="support-resource__attribute">v.OP10QA</div><div class="support-resource__attribute">20-Nov-2026</div>'
@@ -181,8 +181,7 @@ class ReleaseContractTests(unittest.TestCase):
         self.assertEqual(latest['released_time'], '')
 
     def test_ps5_check_recovers_when_uk_support_returns_403(self):
-        config = Path(__file__).resolve().parents[1] / 'data/devices.json'
-        source = json.loads(config.read_text())['sources']['device_sources']['playstation_5']
+        source = json.loads((Path(__file__).parent / "fixtures/parser-sources.json").read_text())['playstation_5']
         us_url = 'https://www.playstation.com/en-us/support/hardware/ps5/system-software-info/'
 
         def fetch(url, timeout):

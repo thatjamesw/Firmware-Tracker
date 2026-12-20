@@ -14,12 +14,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@v7.1.0
@@ -33,17 +34,18 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt -r requirements-ci.txt
 
+      - name: Check for a health-only update
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python scripts/check_changes.py
+
       - name: Lint workflows
         run: actionlint .github/workflows/*.yml
 
       - name: Audit Python dependencies
+        if: steps.changes.outputs.health_only != 'true'
         run: python -m pip_audit -r requirements.txt -r requirements-ci.txt --progress-spinner=off
-
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
-
-      - name: Validate build script output generation
-        run: python scripts/generate_index.py
 
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
@@ -51,22 +53,23 @@ jobs:
           node-version: '26'
           cache: npm
 
-      - name: Frontend behavior tests
-        run: node --test tests/frontend.test.js
-
-      - name: Frontend smoke test
-        run: python scripts/smoke_test_frontend.py
+      - name: Validate data, build site and run tests
+        run: bash scripts/check_site.sh --tests
 
       - name: Install browser test dependencies
+        if: steps.changes.outputs.health_only != 'true'
         run: |
           npm install --global npm@12.2.3
           npm ci
 
       - name: Audit JavaScript dependencies
+        if: steps.changes.outputs.health_only != 'true'
         run: npm audit
 
       - name: Install Chromium
+        if: steps.changes.outputs.health_only != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Desktop and mobile browser tests
+        if: steps.changes.outputs.health_only != 'true'
         run: npm run test:browser
