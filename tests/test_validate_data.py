@@ -97,3 +97,21 @@ class DataTests(unittest.TestCase):
         report = render_report(before, self.data, {})
         self.assertIn("<code>1.0</code> | <code>2.0</code>", report)
         self.assertNotIn("History or metadata", report)
+
+    def test_fast_ci_requires_reproducible_assets_and_health_only_diff(self):
+        from copy import deepcopy
+        from check_changes import ALLOWED, health_only
+        from generate_index import SUMMARY_FILE, render_assets
+
+        self.data["sources"]["sync_status"] = build_sync_status(
+            [{"device_id": "mini", "vendor": "dji", "status": "ok"}])
+        before = deepcopy(self.data)
+        before["sources"]["sync_status"]["last_run_utc"] = "2026-01-01T00:00:00Z"
+        files = {path: text.encode() for path, text in render_assets(self.data).items()}
+        self.assertTrue(health_only(ALLOWED, before, self.data, files.get))
+        self.assertFalse(health_only(ALLOWED | {"scripts/test.py"}, before, self.data, files.get))
+        files[SUMMARY_FILE] += b"extra"
+        self.assertFalse(health_only(ALLOWED, before, self.data, files.get))
+        self.release["version"] = "2"
+        files = {path: text.encode() for path, text in render_assets(self.data).items()}
+        self.assertFalse(health_only(ALLOWED, before, self.data, files.get))
