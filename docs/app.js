@@ -1,6 +1,6 @@
 const SEEN_VERSIONS_KEY = "firmware_tracker_seen_versions_v1";
 const SEEN_SOURCE_ISSUES_KEY = "firmware_tracker_seen_source_issues_v1";
-const DAILY_SIGNALS = [
+const ORIGINAL_SIGNALS = [
   "A quiet day is a good day to make something.",
   "The only thing flashing today is the coffee machine.",
   "Take something off standby. Maybe an idea.",
@@ -103,10 +103,120 @@ const DAILY_SIGNALS = [
   "Look around for one thing that already works beautifully."
 ];
 
-function dailySignalForDate(date = new Date()) {
+// Keep each set of openings and endings compatible in every combination.
+function variations(openings, endings) {
+  return openings.flatMap(opening => endings.map(ending => opening + " " + ending));
+}
+
+const SIGNAL_SETS = [
+  ORIGINAL_SIGNALS,
+  variations([
+    "The missing hex key", "The last M3 screw", "The spare lens cap", "The short USB cable",
+    "The tiny spring", "The SD card adapter", "The 10 mm socket", "The good pencil",
+    "The camera’s rubber eyecup", "The little plastic clip"
+  ], [
+    "has entered witness protection.", "is somewhere inside the word ‘somewhere’.",
+    "has a lovely new home under the fridge.", "will turn up when the replacement ships.",
+    "has left the workshop to pursue a solo career.", "was last seen travelling at speed.",
+    "is now part of the carpet.", "has outsmarted a fully grown adult.",
+    "is hiding in the box marked ‘misc’.", "will be found by a bare foot."
+  ]),
+  variations([
+    "Photograph a door handle", "Shoot a portrait of your coffee mug", "Photograph a staircase",
+    "Frame a single leaf", "Photograph a familiar street", "Shoot a close-up of a tool",
+    "Photograph your favourite chair", "Frame a bicycle", "Photograph a window", "Shoot a still life"
+  ], [
+    "as if it’s an album cover.", "from floor level.", "using only reflected light.",
+    "with the subject right at the edge.", "in black and white.", "through a gap.",
+    "as if it’s evidence.", "in the last light of the day.", "like a scene from a spy film.",
+    "and leave half the frame empty."
+  ]),
+  variations([
+    "Grind a touch finer.", "Grind a touch coarser.", "Try a little less water.",
+    "Try a little more water.", "Brew a few degrees cooler.", "Use a gram less coffee.",
+    "Use a gram more coffee.", "Try a slightly longer brew.", "Try a slightly shorter brew.",
+    "Brew the same beans with different water."
+  ], [
+    "Does the sweetness change?", "Taste it again as it cools.", "Would you do it again?",
+    "See how long the finish lasts.", "Keep everything else the same.", "What happens to the texture?",
+    "Compare it with yesterday’s cup.", "Give the first sip a name.", "Can you still taste it a minute later?",
+    "Note the result on the bag."
+  ]),
+  variations([
+    "The grinder", "The kettle", "The coffee scale", "The filter paper", "The dripper",
+    "The trusty coffee scoop", "The bag of beans", "The hand grinder", "The favourite mug",
+    "The last coffee bean"
+  ], [
+    "has requested a quieter morning.", "knows exactly how late you are.",
+    "has strong opinions about your water.", "has heard ‘one more click’ before.",
+    "is still waiting for those notes of peach.", "thinks 0.1 grams is a big deal.",
+    "has seen the spreadsheet.", "would like a word about the new espresso machine.",
+    "remembers when this was just a drink.", "is taking the blind tasting very seriously."
+  ]),
+  variations([
+    "Human firmware v2.1", "Weekend beta", "Monday morning patch", "Creative mode v3",
+    "Workshop OS", "Brain update v1.1", "Photographer edition", "Afternoon hotfix",
+    "Home office build", "Early access adulthood"
+  ], [
+    "now supports naps.", "adds undo for awkward waves.", "still requires snacks.",
+    "fixes a bug where five minutes took two hours.", "now remembers why you came upstairs.",
+    "adds a progress bar for finding your keys.", "now saves ideas before you fall asleep.",
+    "ships with one extra hour of daylight.", "adds autofocus for unfinished projects.",
+    "still misidentifies chairs as laundry baskets."
+  ]),
+  variations([
+    "Sketch a tiny robot", "Design a gadget for a cat", "Draw a map of your desk",
+    "Invent a new camera button", "Sketch a better cable holder", "Design a pocket-sized lamp",
+    "Draw a coffee machine for the moon", "Sketch a case for your favourite tool",
+    "Design a one-handed remote", "Draw a logo for your workshop"
+  ], [
+    "in sixty seconds.", "using only straight lines.", "on the back of a receipt.",
+    "as if it’s 1978.", "with your other hand.", "without lifting your pen.",
+    "in three different sizes.", "using only circles and squares.", "in the margins of a notebook.",
+    "as if you’re pitching it to a six-year-old."
+  ])
+];
+
+// Deal one from each set per round. A stride coprime to 100 visits every
+// pairing before repeating and varies both halves of a prompt each round.
+const DAILY_SIGNALS = ORIGINAL_SIGNALS.flatMap((_, round) =>
+  SIGNAL_SETS.map((set, i) => set[(round * 37 + i * 13) % set.length])
+);
+
+function dailySignalIndex(date = new Date()) {
   // Convert the local calendar date to a day index so DST can't shift the rotation.
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-  return DAILY_SIGNALS.at(day % DAILY_SIGNALS.length);
+  return (day % DAILY_SIGNALS.length + DAILY_SIGNALS.length) % DAILY_SIGNALS.length;
+}
+
+function tuneSignal(shuffle = false) {
+  const today = dailySignalIndex();
+  const signal = document.getElementById("daily-signal");
+  let index = today;
+  if (shuffle) {
+    const current = Number(signal.dataset.index);
+    // Change both the theme and the landscape on each retune.
+    const channels = DAILY_SIGNALS.map((_, i) => i).filter(i =>
+      i !== today && i % 4 !== current % 4 && i % SIGNAL_SETS.length !== current % SIGNAL_SETS.length
+    );
+    index = channels[Math.floor(Math.random() * channels.length)];
+  }
+  signal.dataset.index = index;
+  signal.dataset.palette = index % 4;
+  document.getElementById("signal-channel").textContent = `CH ${String(index + 1).padStart(3, "0")}`;
+  const quote = document.getElementById("daily-signal-quote");
+  quote.textContent = `“${DAILY_SIGNALS[index]}”`;
+  document.getElementById("reset-signal").hidden = index === today;
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    signal.querySelectorAll(".signal-wave").forEach((wave, i) => {
+      wave.animate([
+        {opacity: 0, transform: "scale(.5)"},
+        {opacity: 1, transform: "scale(1.15)"},
+        {opacity: 1, transform: "scale(1)"}
+      ], {duration: 950, delay: i * 120, fill: "backwards"});
+    });
+    quote.animate([{opacity: 0, transform: "translateY(8px)"}, {opacity: 1, transform: "none"}], 300);
+  }
 }
 
 function loadSeenVersions() {
@@ -528,7 +638,7 @@ function renderTable() {
   document.getElementById("device-list").hidden = showDailySignal;
   document.getElementById("daily-signal").hidden = !showDailySignal;
   if (showDailySignal) {
-    document.getElementById("daily-signal-quote").textContent = `“${dailySignalForDate()}”`;
+    tuneSignal();
   }
   document.getElementById("toggle-device-view").textContent = uiState.unseenOnly ? "All devices" : "Unseen releases only";
   const table = document.createElement("table");
@@ -617,6 +727,12 @@ function initApp() {
   }
   document.getElementById("device-search").addEventListener("input", event => {uiState.query = event.target.value; renderTable();});
   categorySelect.addEventListener("change", event => {uiState.category = event.target.value; renderTable();});
+  const tune = document.getElementById("tune-signal");
+  tune.addEventListener("click", () => tuneSignal(true));
+  document.getElementById("reset-signal").addEventListener("click", () => {
+    tuneSignal();
+    tune.focus();
+  });
   const toggleView = document.getElementById("toggle-device-view");
   toggleView.addEventListener("click", () => {
     uiState.unseenOnly = !uiState.unseenOnly;
