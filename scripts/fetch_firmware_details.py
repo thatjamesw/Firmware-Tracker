@@ -14,7 +14,8 @@ import time
 from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
-from jsonschema import ValidationError, validate as jsonschema_validate
+from jsonschema import ValidationError
+from validate_data import DATA_FILE, validate_payload_schema
 
 from health import build_sync_status
 from discovery import review_scan
@@ -36,11 +37,6 @@ from releases import (
     validate_releases,
 )
 from sources.common import write_json_atomic
-
-ROOT = Path(__file__).resolve().parents[1]
-DATA_FILE = ROOT / "data" / "devices.json"
-SCHEMA_FILE = ROOT / "data" / "devices.schema.json"
-
 
 class Attempt(TypedDict):
     status: str
@@ -98,11 +94,6 @@ def parse_args() -> argparse.Namespace:
         help="Fail when a previously healthy dynamic source stops parsing",
     )
     return parser.parse_args()
-
-
-def validate_payload_schema(payload: dict[str, Any]) -> None:
-    schema = json.loads(SCHEMA_FILE.read_text(encoding="utf-8"))
-    jsonschema_validate(instance=payload, schema=schema)
 
 
 def list_tracked_devices(payload: dict[str, Any]) -> dict[str, str]:

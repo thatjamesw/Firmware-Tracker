@@ -123,11 +123,14 @@ class ManagementTests(unittest.TestCase):
         }
         payload['categories']['cameras']['devices']['atomos_ninja_v'] = 'Atomos Ninja V'
         payload['sources']['device_sources']['atomos_ninja_v'] = source
+        payload['categories']['cameras']['devices']['other'] = 'Other camera'
+        payload['sources']['device_sources']['other'] = {'type': 'dji_downloads', 'url': 'https://www.dji.com/test'}
         payload['sources']['sync_status'] = {
             'last_run_utc': '2026-09-27T10:00:00Z',
             'device_health': {
                 'atomos_ninja_v': {'vendor': 'atomos', 'status': 'error', 'last_success_utc': '2026-09-07T07:16:04Z'},
-                'other': {'vendor': 'dji', 'status': 'error', 'consecutive_failures': 3},
+                'other': {'vendor': 'dji', 'status': 'error', 'consecutive_failures': 3,
+                          'last_success_utc': '', 'last_error_type': 'error', 'last_error_reason': 'timeout'},
             },
         }
         prior = copy.deepcopy(payload['sources']['sync_status'])
