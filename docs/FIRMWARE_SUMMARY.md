@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-20T16:39:41Z
+Generated (UTC): 2026-12-20T16:55:00Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
