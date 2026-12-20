@@ -152,3 +152,15 @@ test('ET-8550 firmware history orders the build year and month before the day', 
   assert.equal(ctx.getLatestActiveRelease(releases).version, 'OP09QA');
   assert.equal(ctx.getLatestActiveRelease(releases.slice(0, 3)).version, 'OP04Q6');
 });
+
+test('daily signals rotate through unique messages with two coffee themes per week', () => {
+  const ctx = app();
+  const signals = vm.runInContext('DAILY_SIGNALS', ctx);
+  const sizes = vm.runInContext('SIGNAL_SETS.map(set => set.length)', ctx);
+  assert.ok(sizes.every(size => size === 100));
+  assert.equal(new Set(signals).size, 700);
+  const week = Array.from({length: 7}, (_, day) =>
+    signals[ctx.dailySignalIndex(new Date(2026, 11, 20 + day))]);
+  assert.ok(week.some(message => /^(Grind|Brew|Try|Use) /.test(message)));
+  assert.ok(week.some(message => /^The (grinder|kettle|coffee scale|filter paper|dripper|trusty coffee scoop|bag of beans|hand grinder|favourite mug|last coffee bean) /.test(message)));
+});

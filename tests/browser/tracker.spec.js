@@ -47,6 +47,28 @@ test('quiet days show a signal that rotates with the local date', async ({page})
   await expect(quote).toBeVisible();
 });
 
+test('tuning changes the signal and can return to today with reduced motion', async ({page}) => {
+  await page.emulateMedia({reducedMotion: 'reduce'});
+  await page.goto('/');
+  const signal = page.locator('#daily-signal');
+  const quote = signal.locator('blockquote');
+  const today = await quote.textContent();
+  const tune = page.getByRole('button', {name: 'Tune again'});
+  const reset = page.getByRole('button', {name: 'Back to today'});
+  await expect(reset).toBeHidden();
+  for (let i = 0; i < 3; i++) {
+    const palette = await signal.getAttribute('data-palette');
+    await tune.click();
+    await expect(signal).not.toHaveAttribute('data-palette', palette);
+    await expect(quote).not.toHaveText(today);
+    expect(await signal.evaluate(el => el.getAnimations({subtree: true}).length)).toBe(0);
+  }
+  await reset.click();
+  await expect(quote).toHaveText(today);
+  await expect(reset).toBeHidden();
+  await expect(tune).toBeFocused();
+});
+
 test('search, category and empty state work together', async ({page}) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
