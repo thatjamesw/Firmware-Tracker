@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
 from jsonschema import ValidationError
-from validate_data import DATA_FILE, validate_payload_schema
+from validate_data import DATA_FILE, list_tracked_devices, parse_data, validate_data
 
 from health import build_sync_status
 from discovery import review_scan
@@ -94,14 +94,6 @@ def parse_args() -> argparse.Namespace:
         help="Fail when a previously healthy dynamic source stops parsing",
     )
     return parser.parse_args()
-
-
-def list_tracked_devices(payload: dict[str, Any]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for category in payload.get("categories", {}).values():
-        for device_id, device_name in category.get("devices", {}).items():
-            out[device_id] = device_name
-    return out
 
 
 def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
@@ -298,11 +290,10 @@ def format_scan_summary(sync_status: dict, updated_devices: list[str], metrics: 
 def main() -> int:
     args = parse_args()
     scan_started = time.monotonic()
-    payload = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     try:
-        validate_payload_schema(payload)
-    except ValidationError as exc:
-        print(f"Schema validation failed: {exc.message}", file=sys.stderr)
+        payload = parse_data(DATA_FILE.read_text(encoding="utf-8"))
+    except (ValidationError, ValueError) as exc:
+        print(f"Data validation failed: {exc}", file=sys.stderr)
         return 1
 
     configure_fetch(retries=args.retries, retry_backoff=args.retry_backoff)
@@ -413,6 +404,7 @@ def main() -> int:
     strict_failure = bool(regressions and args.fail_on_regression)
     should_write = bool(updated_devices) or prior_sync_status != sync_status
 
+    validate_data(payload)
     if should_write and not args.dry_run and not strict_failure:
         write_json_atomic(DATA_FILE, payload)
         print(f"Wrote updates to {DATA_FILE}")

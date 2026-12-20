@@ -5,7 +5,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from validate_data import SCHEMA, validate_payload_schema
+from validate_data import SCHEMA, validate_payload_schema, validate_data, parse_data
+from health import build_sync_status
 
 
 class DataTests(unittest.TestCase):
@@ -42,3 +43,40 @@ class DataTests(unittest.TestCase):
         self.data["sources"]["sync_status"] = "broken"
         with self.assertRaises(ValidationError):
             validate_payload_schema(self.data)
+
+    def test_strict_json(self):
+        for text in ('{"mini":1,"mini":2}', '{"value":NaN}'):
+            with self.assertRaises(ValueError):
+                parse_data(text)
+
+    def test_duplicate_device_and_missing_source(self):
+        self.data["categories"]["other"] = self.data["categories"]["drones"]
+        with self.assertRaisesRegex(ValueError, "multiple categories"):
+            validate_data(self.data)
+        del self.data["categories"]["other"]
+        self.data["sources"]["device_sources"].clear()
+        with self.assertRaisesRegex(ValueError, "mismatch"):
+            validate_data(self.data)
+
+    def test_untracked_and_duplicate_releases(self):
+        index = self.data["firmware_index"]
+        index["other"] = index["mini"]
+        with self.assertRaisesRegex(ValueError, "Untracked firmware"):
+            validate_data(self.data)
+        del index["other"]
+        index["mini"]["releases"].append(self.release | {"active": False})
+        with self.assertRaisesRegex(ValueError, "duplicate firmware"):
+            validate_data(self.data)
+
+    def test_invalid_fallback(self):
+        self.source["fallback_source"] = self.source | {"url": "https://dji.com.example.org/test"}
+        with self.assertRaisesRegex(ValueError, "domain"):
+            validate_data(self.data)
+
+    def test_stale_health_counts(self):
+        status = build_sync_status([{"device_id": "mini", "vendor": "dji", "status": "ok"}])
+        self.data["sources"]["sync_status"] = status
+        validate_data(self.data)
+        status["health_counts"]["ok"] = 2
+        with self.assertRaisesRegex(ValueError, "health_counts"):
+            validate_data(self.data)
