@@ -248,6 +248,41 @@ The real Pocket 4P PDF fixture checks actual pypdf extraction offline.
 Atomos upload-month paths are no longer presented as exact release dates. An
 explicit unknown date stays unknown when historical metadata is merged.
 
+## Firmware discovery checks
+
+After the normal scan, the **Discovery (advisory)** section in the Actions job
+summary reports evidence worth reviewing. The same findings appear in the scan
+log and in `scan-metrics.json` under `discovery`, keyed by device ID.
+`discovery_seconds` measures this pass. It uses only completed downloads from
+the current run and requires no new requests, services, secrets or runner cache.
+
+- **Fallback** shows which source worked and why earlier attempts were skipped
+  or failed. A secondary Sony lookup for release details is identified separately.
+- **Manual checks** use the verification timestamp on the selected source.
+  Review is recommended after 30 days, overdue after 60 and marked for attention
+  after 90. Missing or invalid dates on manual fallbacks require review.
+  A successful scan does not renew a manual verification.
+- **Apple** compares the latest stable iOS, macOS and watchOS versions from the
+  public asset catalogue and developer RSS feed. If one feed was unavailable or
+  had no matching stable entry, the comparison is marked unavailable.
+- **Download evidence** covers Godox model headings and downloads, DJI
+  model-specific release note PDFs and TP-Link hardware-specific ZIPs.
+  An explicit filename version can reveal a conflict with the parsed release
+  or suggest a candidate when parsing fails. For Deco ZIPs with a six-digit
+  build date, only that prefix of the full build is compared.
+
+The first successful scan with matching evidence stores a digest and parsed
+version in `sources.sync_status.device_health[device_id].firmware_fingerprint`.
+Later scans flag changed evidence without a corresponding version change.
+Query parameters, link order and unrelated page content are ignored. Failed
+scans of a device retain its last good baseline. A file replaced at the same
+path without a change in tracked page evidence may go undetected.
+
+Check the device's official support page before acting on a discrepancy.
+Advisories never change the normal release selection, source status or CI exit
+code. Existing validation and regression checks still apply. Use the dry run
+above to inspect findings without saving new baselines.
+
 ## GitHub Pages setup
 
 1. Push this repo to GitHub.
