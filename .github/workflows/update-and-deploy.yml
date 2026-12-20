@@ -130,6 +130,10 @@ jobs:
       - name: Generate browser assets
         run: python scripts/generate_index.py
 
+      - name: Summarize firmware changes
+        if: github.event_name != 'push'
+        run: python scripts/sync_report.py > sync-pr.md
+
       - name: Show generated changes
         run: |
           if [[ -n "$(git status --porcelain data/devices.json docs/devices docs/FIRMWARE_SUMMARY.md)" ]]; then
@@ -150,13 +154,7 @@ jobs:
           base: main
           delete-branch: false
           title: "chore: daily firmware sync"
-          body: |
-            Automated daily firmware sync update.
-
-            This PR contains generated updates from official sources:
-            - `data/devices.json`
-            - `docs/devices/*`
-            - `docs/FIRMWARE_SUMMARY.md`
+          body-path: sync-pr.md
           labels: |
             automation
             firmware-sync

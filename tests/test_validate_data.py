@@ -80,3 +80,20 @@ class DataTests(unittest.TestCase):
         status["health_counts"]["ok"] = 2
         with self.assertRaisesRegex(ValueError, "health_counts"):
             validate_data(self.data)
+
+    def test_sync_report_distinguishes_history_and_version_changes(self):
+        from copy import deepcopy
+        from sync_report import render_report
+
+        self.data["sources"]["sync_status"] = build_sync_status(
+            [{"device_id": "mini", "vendor": "dji", "status": "ok"}])
+        before = deepcopy(self.data)
+        self.release["released_time"] = "2026-03-10"
+        report = render_report(before, self.data, {"mini": ["<bad> | @name"]})
+        self.assertIn("History or metadata only", report)
+        self.assertNotIn("<bad>", report)
+        self.assertNotIn("@name", report)
+        self.release["version"] = "2.0"
+        report = render_report(before, self.data, {})
+        self.assertIn("<code>1.0</code> | <code>2.0</code>", report)
+        self.assertNotIn("History or metadata", report)
