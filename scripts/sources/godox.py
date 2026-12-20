@@ -3,14 +3,9 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .common import (
-    extract_attr,
-    fetch_bytes,
-    html_to_text,
-    make_release_candidate,
-    parse_human_date_to_iso,
-    resolve_release_candidates,
-)
+from .common import extract_attr, html_to_text, parse_human_date_to_iso
+from network import fetch_bytes
+from releases import make_release_candidate, resolve_release_candidates
 
 
 def sync_godox_listing(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:

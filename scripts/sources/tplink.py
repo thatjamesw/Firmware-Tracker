@@ -4,14 +4,9 @@ import re
 import urllib.parse
 from typing import Any
 
-from .common import (
-    fetch_bytes,
-    html_to_text,
-    make_release_candidate,
-    normalize_space,
-    parse_human_date_to_iso,
-    resolve_release_candidates,
-)
+from .common import html_to_text, normalize_space, parse_human_date_to_iso
+from network import fetch_bytes
+from releases import make_release_candidate, resolve_release_candidates
 
 
 def resolve_hardware_version_url(url: str, hardware_version: str) -> str:

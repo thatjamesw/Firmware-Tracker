@@ -4,7 +4,9 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from .common import fetch_bytes, make_release_candidate, parse_html, resolve_release_candidates
+from .common import parse_html
+from network import fetch_bytes
+from releases import make_release_candidate, resolve_release_candidates
 
 OTA_HEADING = re.compile(r"(?:OTA\s+)?V(\d+\.\d+\.\d+)\s*[-–]\s*(\w+\s+\d{4})", re.I)
 BUILD_LINE = re.compile(r"(?:Systemversion|Multimediaversjon)\s*:\s*(\d+(?:\.\d+)+)", re.I)

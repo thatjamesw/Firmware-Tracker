@@ -6,10 +6,9 @@ from datetime import datetime
 from urllib.parse import unquote, urlsplit
 
 from sources import apple, dji, tplink
-from sources.common import (
-    cached_response, compare_versions, get_latest_active_release, html_to_text, resolve_release_candidates,
-    version_sort_key,
-)
+from network import cached_response
+from releases import compare_versions, get_latest_active_release, resolve_release_candidates, version_sort_key
+from sources.common import html_to_text
 
 
 def manual_review(verified: str | None, now: str) -> str:

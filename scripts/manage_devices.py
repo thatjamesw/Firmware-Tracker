@@ -12,12 +12,14 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from fetch_firmware_details import (
-    DATA_FILE, list_tracked_devices, prepare_release_update, process_device, validate_payload_schema,
+    DATA_FILE, list_tracked_devices, process_device, validate_payload_schema,
 )
+from releases import prepare_release_update
 from health import update_health
 from sources import SOURCE_VENDOR
 from sources.apple import AIRPODS_URL
-from sources.common import configure_fetch, write_json_atomic
+from network import configure_fetch
+from sources.common import write_json_atomic
 from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
 from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
 

@@ -9,14 +9,16 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import discovery
 from health import build_sync_status
+import network
+import releases as release_rules
 import fetch_firmware_details as scan
-from sources import apple, common
+from sources import apple
 
 
 class DiscoveryTests(unittest.TestCase):
     def setUp(self):
-        common.configure_fetch(0, 0)
-        self.addCleanup(common.configure_fetch, 3, 1.5)
+        network.configure_fetch(0, 0)
+        self.addCleanup(network.configure_fetch, 3, 1.5)
         self.sources = {
             "apple_ios": {"type": "apple_support", "kind": "ios", "url": apple.LOOKUP_URL},
             "apple_watchos": {"type": "apple_support", "kind": "watchos", "url": apple.RSS_URL},
@@ -36,14 +38,14 @@ class DiscoveryTests(unittest.TestCase):
 
     def review(self, result, prior=None):
         status = build_sync_status([result], prior)
-        with patch.object(common, "_download", side_effect=AssertionError("unexpected network call")) as network:
+        with patch.object(network, "_download", side_effect=AssertionError("unexpected network call")) as request:
             findings = discovery.review_scan([result], status, prior or {}, {"device": "Camera"})
-            network.assert_not_called()
+            request.assert_not_called()
         return status, "; ".join(findings.get("device", []))
 
     def test_primary_failure_survives_multiple_fallbacks(self):
         source = {"type": "apple_support", "fallback_sources": [{"type": "apple_support"}] * 2}
-        release = common.make_release_candidate(version="1.2", released_time="2026-01-01", note="",
+        release = release_rules.make_release_candidate(version="1.2", released_time="2026-01-01", note="",
                                                 evidence_type="test", evidence_text="1.2", source_url="https://example.com")
         with patch.object(scan, "sync_device", side_effect=[TimeoutError("timeout <1>"), [], [release]]):
             result = scan.process_device("device", "Camera", source, 1)
@@ -52,7 +54,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("primary transient_error: timeout <1>", message)
         self.assertIn("fallback 1 no_entries", message)
         self.assertEqual(status["issues"], [])
-        metrics = {"discovery": {"device": [message]}, "fetch": common.fetch_metrics(), "elapsed_seconds": 1}
+        metrics = {"discovery": {"device": [message]}, "fetch": network.fetch_metrics(), "elapsed_seconds": 1}
         self.assertIn("timeout &lt;1&gt;", scan.format_scan_summary(status, [], metrics, {}))
 
     def test_manual_reminder_boundaries(self):
@@ -77,18 +79,18 @@ class DiscoveryTests(unittest.TestCase):
             {"SupportedDevices": ["iPhone1,1"], "ProductVersion": "27.1", "PostingDate": "2026-01-01"}]}}
         source = self.sources["apple_ios"]
         for version, label in [("27.1", "Corroborated"), ("27.2", "Conflict"), ("27.2 beta", "unavailable")]:
-            common.configure_fetch(0, 0)
+            network.configure_fetch(0, 0)
             feed = (f"<rss><channel><item><title>iOS {version} (24A1)</title>"
                     "<pubDate>Mon, 14 Dec 2026 10:00:00 PST</pubDate></item></channel></rss>")
-            with patch.object(common.urllib.request, "urlopen", side_effect=[
+            with patch.object(network.urllib.request, "urlopen", side_effect=[
                 io.BytesIO(json.dumps(assets).encode()), io.BytesIO(feed.encode())
             ]):
                 result = scan.process_device("device", "Camera", source, 1)
                 self.assertIn("unavailable", self.review(result)[1])
-                common.fetch_bytes(apple.RSS_URL, 1)
+                network.fetch_bytes(apple.RSS_URL, 1)
             self.assertIn(label, self.review(result)[1])
             self.assertEqual(result["releases"][0]["version"], "27.1")
-            self.assertEqual(common.fetch_metrics()["requests"], 2)
+            self.assertEqual(network.fetch_metrics()["requests"], 2)
 
     def test_unparseable_second_feed_is_advisory(self):
         with patch.object(discovery, "cached_response", return_value=b"bad"):
@@ -98,11 +100,11 @@ class DiscoveryTests(unittest.TestCase):
         self.assertFalse(status["issues"])
 
     def godox_scan(self, href, prior=None, version="1.21"):
-        common.configure_fetch(0, 0)
+        network.configure_fetch(0, 0)
         body = f'''<div class="item"><div class="tit">AD400ProII Firmware <span>V{version}</span></div>
         <a class="download" href="{href}">File</a></div>
         <a href="/AD400ProIII_V9.1.zip">Other product</a>'''
-        with patch.object(common.urllib.request, "urlopen", return_value=io.BytesIO(body.encode())):
+        with patch.object(network.urllib.request, "urlopen", return_value=io.BytesIO(body.encode())):
             result = scan.process_device("device", "Camera", self.sources["godox_ad400proii"], 1)
         self.assertEqual(result["releases"][0]["version"], version)
         return self.review(result, prior)
@@ -121,9 +123,9 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_unparsed_file_reports_candidate_and_preserves_good_baseline(self):
         prior, _ = self.godox_scan("/AD400ProII_V1.21.zip")
-        common.configure_fetch(0, 0)
+        network.configure_fetch(0, 0)
         source = dict(self.sources["godox_ad400proii"], page_count=1)
-        with patch.object(common.urllib.request, "urlopen", return_value=io.BytesIO(
+        with patch.object(network.urllib.request, "urlopen", return_value=io.BytesIO(
                 b'<a href="/AD400ProII_V1.30.zip">Redesigned firmware page</a>')):
             result = scan.process_device("device", "Camera", source, 1)
         status, message = self.review(result, prior)
@@ -133,8 +135,8 @@ class DiscoveryTests(unittest.TestCase):
 
     def test_changed_heading_without_download_is_flagged_even_if_markup_breaks(self):
         prior, _ = self.godox_scan("/AD400ProII_V1.21.zip")
-        common.configure_fetch(0, 0)
-        with patch.object(common.urllib.request, "urlopen", return_value=io.BytesIO(
+        network.configure_fetch(0, 0)
+        with patch.object(network.urllib.request, "urlopen", return_value=io.BytesIO(
                 b'<h3>AD400ProII Firmware V1.31</h3>')):
             result = scan.process_device("device", "Camera", self.sources["godox_ad400proii"], 1)
         self.assertIn("evidence changed", self.review(result, prior)[1])
@@ -143,7 +145,7 @@ class DiscoveryTests(unittest.TestCase):
         html = b'''<a href="/Deco%20BE65(EU)_V1_2.1.0_Build_26121201.zip">V1</a>
         <a href="/Deco%20BE65(EU)_V2_1.3.6_Build_26111813.zip">V2</a>
         <p>Deco BE65(EU)_V2_1.3.6 Build 26111812</p>'''
-        with patch.object(common.urllib.request, "urlopen", return_value=io.BytesIO(html)):
+        with patch.object(network.urllib.request, "urlopen", return_value=io.BytesIO(html)):
             result = scan.process_device("device", "Camera", self.sources["tplink_deco_be65_v2"], 1)
         self.assertIn("Conflict: download 1.3.6 Build 26111813, parsed 1.3.6 Build 26111812", self.review(result)[1])
 
@@ -151,7 +153,7 @@ class DiscoveryTests(unittest.TestCase):
         html = b"""<a href="/Deco_1.3.6_261118.zip">New</a>
         <a href="/Deco%20BE65_V2_1.3.5_260717.zip">Old</a>
         <p>Deco BE65(EU)_V2_1.3.6 Build 26111812</p>"""
-        with patch.object(common.urllib.request, "urlopen", return_value=io.BytesIO(html)):
+        with patch.object(network.urllib.request, "urlopen", return_value=io.BytesIO(html)):
             result = scan.process_device("device", "Camera", self.sources["tplink_deco_be65_v2"], 1)
         status, message = self.review(result)
         self.assertFalse(message)

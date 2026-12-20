@@ -12,8 +12,10 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from sources import common, dji, apple, atomos, bambu, godox
-from fetch_firmware_details import prepare_release_update
+from releases import prepare_release_update
 from health import build_sync_status
+import network
+import releases as release_rules
 import fetch_firmware_details as ffd
 
 FIXTURES = Path(__file__).parent / 'fixtures'
@@ -21,10 +23,10 @@ FIXTURES = Path(__file__).parent / 'fixtures'
 
 class FetchTests(unittest.TestCase):
     def setUp(self):
-        common.configure_fetch(2, 0.1)
+        network.configure_fetch(2, 0.1)
 
     def tearDown(self):
-        common.configure_fetch(3, 1.5)
+        network.configure_fetch(3, 1.5)
 
     def test_concurrent_requests_share_one_download(self):
         entered, release = threading.Event(), threading.Event()
@@ -32,20 +34,20 @@ class FetchTests(unittest.TestCase):
             entered.set()
             self.assertTrue(release.wait(2))
             return b'page'
-        with patch.object(common, '_download', side_effect=download) as request:
+        with patch.object(network, '_download', side_effect=download) as request:
             with ThreadPoolExecutor(3) as pool:
-                first = pool.submit(common.fetch_bytes, 'https://example.com/shared', 3)
+                first = pool.submit(network.fetch_bytes, 'https://example.com/shared', 3)
                 self.assertTrue(entered.wait(2))
-                others = [pool.submit(common.fetch_bytes, 'https://example.com/shared#section', 3) for _ in range(2)]
+                others = [pool.submit(network.fetch_bytes, 'https://example.com/shared#section', 3) for _ in range(2)]
                 release.set()
                 self.assertEqual([f.result() for f in [first, *others]], [b'page'] * 3)
             self.assertEqual(request.call_count, 1)
-            self.assertEqual(common.fetch_metrics()['cache_hits'], 2)
+            self.assertEqual(network.fetch_metrics()['cache_hits'], 2)
 
     def test_shared_download_wait_respects_timeout_and_device_budget(self):
         for timeout, budget in [(0.03, 5), (5, 0.03)]:
             with self.subTest(timeout=timeout, budget=budget):
-                common.configure_fetch(2, 0.1)
+                network.configure_fetch(2, 0.1)
                 entered, release = threading.Event(), threading.Event()
 
                 def download(*args):
@@ -53,59 +55,59 @@ class FetchTests(unittest.TestCase):
                     release.wait(2)
                     return b'page'
 
-                with patch.object(common, '_download', side_effect=download) as request:
+                with patch.object(network, '_download', side_effect=download) as request:
                     with ThreadPoolExecutor(1) as pool:
-                        owner = pool.submit(common.fetch_bytes, 'https://example.com/shared', 5)
+                        owner = pool.submit(network.fetch_bytes, 'https://example.com/shared', 5)
                         try:
                             self.assertTrue(entered.wait(2))
-                            with common.fetch_budget(budget), self.assertRaises(TimeoutError):
-                                common.fetch_bytes('https://example.com/shared', timeout)
+                            with network.fetch_budget(budget), self.assertRaises(TimeoutError):
+                                network.fetch_bytes('https://example.com/shared', timeout)
                             self.assertFalse(owner.done())
                         finally:
                             release.set()
                         self.assertEqual(owner.result(timeout=2), b'page')
                     # A waiter's timeout must not cancel or poison the shared result.
-                    self.assertEqual(common.fetch_bytes('https://example.com/shared', 5), b'page')
+                    self.assertEqual(network.fetch_bytes('https://example.com/shared', 5), b'page')
                     self.assertEqual(request.call_count, 1)
 
     def test_permanent_http_errors_are_not_retried_and_failures_are_shared(self):
         for code in (400, 401, 403, 404, 410):
             with self.subTest(code=code):
-                common.configure_fetch(2, 0.1)
+                network.configure_fetch(2, 0.1)
                 error = urllib.error.HTTPError('https://example.com', code, 'error', {}, io.BytesIO())
-                with patch.object(common.urllib.request, 'urlopen', side_effect=error) as request, patch.object(common.time, 'sleep') as sleep:
+                with patch.object(network.urllib.request, 'urlopen', side_effect=error) as request, patch.object(network.time, 'sleep') as sleep:
                     for _ in range(2):
                         with self.assertRaises(urllib.error.HTTPError):
-                            common.fetch_bytes('https://example.com', 5)
+                            network.fetch_bytes('https://example.com', 5)
                     self.assertEqual(request.call_count, 1)
                     sleep.assert_not_called()
 
     def test_retry_after_is_honored_and_metrics_record_success(self):
         error = urllib.error.HTTPError('https://example.com', 429, 'slow down', {'Retry-After': '2'}, io.BytesIO())
-        with patch.object(common.urllib.request, 'urlopen', side_effect=[error, io.BytesIO(b'ok')]) as request, patch.object(common.time, 'sleep') as sleep:
-            self.assertEqual(common.fetch_bytes('https://example.com', 5), b'ok')
+        with patch.object(network.urllib.request, 'urlopen', side_effect=[error, io.BytesIO(b'ok')]) as request, patch.object(network.time, 'sleep') as sleep:
+            self.assertEqual(network.fetch_bytes('https://example.com', 5), b'ok')
             sleep.assert_called_once_with(2.0)
             self.assertEqual(request.call_count, 2)
-            self.assertEqual(common.fetch_metrics()['bytes_downloaded'], 2)
-            self.assertEqual(common.fetch_metrics()['retries'], 1)
+            self.assertEqual(network.fetch_metrics()['bytes_downloaded'], 2)
+            self.assertEqual(network.fetch_metrics()['retries'], 1)
 
     def test_retry_delay_does_not_exceed_device_budget(self):
         error = urllib.error.HTTPError('https://example.com', 503, 'unavailable', {'Retry-After': '60'}, io.BytesIO())
-        with common.fetch_budget(0.1), patch.object(common.urllib.request, 'urlopen', side_effect=error), patch.object(common.time, 'sleep') as sleep:
+        with network.fetch_budget(0.1), patch.object(network.urllib.request, 'urlopen', side_effect=error), patch.object(network.time, 'sleep') as sleep:
             with self.assertRaises(TimeoutError):
-                common.fetch_bytes('https://example.com', 5)
+                network.fetch_bytes('https://example.com', 5)
             sleep.assert_not_called()
 
     def test_oversized_response_is_rejected(self):
-        with patch.object(common, 'MAX_RESPONSE_BYTES', 4), patch.object(common.urllib.request, 'urlopen', return_value=io.BytesIO(b'12345')):
+        with patch.object(network, 'MAX_RESPONSE_BYTES', 4), patch.object(network.urllib.request, 'urlopen', return_value=io.BytesIO(b'12345')):
             with self.assertRaisesRegex(ValueError, 'limit'):
-                common.fetch_bytes('https://example.com', 5)
+                network.fetch_bytes('https://example.com', 5)
 
     def test_cache_resets_between_scans(self):
-        with patch.object(common, '_download', return_value=b'ok') as request:
-            common.fetch_bytes('https://example.com', 5)
-            common.configure_fetch(0, 1)
-            common.fetch_bytes('https://example.com', 5)
+        with patch.object(network, '_download', return_value=b'ok') as request:
+            network.fetch_bytes('https://example.com', 5)
+            network.configure_fetch(0, 1)
+            network.fetch_bytes('https://example.com', 5)
             self.assertEqual(request.call_count, 2)
 
     def test_per_host_concurrency_limit(self):
@@ -120,9 +122,9 @@ class FetchTests(unittest.TestCase):
             with lock:
                 active -= 1
             return io.BytesIO(b'ok')
-        with patch.object(common.urllib.request, 'urlopen', side_effect=open_url):
+        with patch.object(network.urllib.request, 'urlopen', side_effect=open_url):
             with ThreadPoolExecutor(6) as pool:
-                list(pool.map(lambda i: common.fetch_bytes(f'https://example.com/{i}', 5), range(6)))
+                list(pool.map(lambda i: network.fetch_bytes(f'https://example.com/{i}', 5), range(6)))
         self.assertEqual(peak, 2)
 
 
@@ -171,7 +173,7 @@ class RobustParserTests(unittest.TestCase):
             self.assertEqual(data.read_text(), original)
 
     def test_latest_active_release_handles_empty_inactive_and_tied_versions(self):
-        self.assertIsNone(common.get_latest_active_release([]))
+        self.assertIsNone(release_rules.get_latest_active_release([]))
         releases = [
             {'version': '9.0', 'released_time': '2026-10-01', 'active': False},
             {'version': '1.10', 'released_time': '2026-01-01', 'active': True},
@@ -179,9 +181,9 @@ class RobustParserTests(unittest.TestCase):
             {'version': '1.10', 'released_time': '2026-02-01', 'active': True},
         ]
         original = releases.copy()
-        self.assertIs(common.get_latest_active_release(releases), releases[-1])
+        self.assertIs(release_rules.get_latest_active_release(releases), releases[-1])
         self.assertEqual(releases, original)
-        self.assertIsNone(common.get_latest_active_release(releases[:1]))
+        self.assertIsNone(release_rules.get_latest_active_release(releases[:1]))
 
     def test_failed_scans_preserve_last_success_and_increment_failures_once(self):
         for vendor in ('dji', 'static'):
@@ -324,8 +326,8 @@ class RobustParserTests(unittest.TestCase):
     def test_invalid_calendar_dates_rejected(self):
         for value in ('2026-02-30', '2026-13-01', '2025-02-29'):
             self.assertEqual(common.as_iso_date(value), '')
-            candidate = common.make_release_candidate(version='1.0', released_time=value, evidence_type='test', evidence_text='test')
-            self.assertEqual(common.resolve_release_candidates([candidate], {}), [])
+            candidate = release_rules.make_release_candidate(version='1.0', released_time=value, evidence_type='test', evidence_text='test')
+            self.assertEqual(release_rules.resolve_release_candidates([candidate], {}), [])
 
     def test_guardrail_runs_before_metadata_merge(self):
         release = lambda v, d: {'version': v, 'released_time': d, 'active': True, 'release_note': {'en': ''}}

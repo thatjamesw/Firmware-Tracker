@@ -13,11 +13,12 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 from health import build_sync_status
+import network
+import releases as release_rules
 import fetch_firmware_details as ffd  # noqa: E402
 from sources import apple as apple_source  # noqa: E402
 from sources import atomos as atomos_source  # noqa: E402
 from sources import bambu as bambu_source  # noqa: E402
-from sources import common as common_source  # noqa: E402
 from sources import dji as dji_source  # noqa: E402
 from sources import tplink as tplink_source  # noqa: E402
 
@@ -43,7 +44,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "apple_support"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "apple_support"})
         self.assertFalse(accepted)
         self.assertIn("older latest release date", reason)
 
@@ -67,7 +68,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "apple_support"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "apple_support"})
         self.assertFalse(accepted)
         self.assertIn("release date moved later", reason)
 
@@ -91,7 +92,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(
+        accepted, reason = release_rules.should_accept_release_update(
             current,
             incoming,
             {"type": "apple_support", "kind": "airpods"},
@@ -119,7 +120,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "apple_support"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "apple_support"})
         self.assertFalse(accepted)
         self.assertIn("date is now missing", reason)
 
@@ -143,7 +144,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "godox_listing"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "godox_listing"})
         self.assertTrue(accepted)
         self.assertEqual(reason, "")
 
@@ -167,7 +168,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "sony_cscs"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "sony_cscs"})
         self.assertTrue(accepted)
         self.assertEqual(reason, "")
 
@@ -191,7 +192,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted, reason = ffd.should_accept_release_update(current, incoming, {"type": "sony_cscs"})
+        accepted, reason = release_rules.should_accept_release_update(current, incoming, {"type": "sony_cscs"})
         self.assertFalse(accepted)
         self.assertIn("older latest version", reason)
 
@@ -222,7 +223,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        merged = ffd.merge_release_metadata(current, incoming)
+        merged = release_rules.merge_release_metadata(current, incoming)
         self.assertEqual(merged[0]["version"], "1.9.0")
         self.assertEqual(merged[0]["released_time"], "2026-03-04")
         self.assertEqual(merged[0]["release_note"]["en"], "current note")
@@ -248,7 +249,7 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        merged = ffd.merge_release_metadata(
+        merged = release_rules.merge_release_metadata(
             current,
             incoming,
             {"type": "apple_support", "kind": "airpods"},
@@ -274,13 +275,13 @@ class ParserTests(unittest.TestCase):
             },
         ]
 
-        latest = ffd.get_latest_active_release(releases)
+        latest = release_rules.get_latest_active_release(releases)
         self.assertIsNotNone(latest)
         self.assertEqual(latest["version"], "2.0.0")
 
     def test_candidate_resolver_prefers_stronger_evidence_for_same_version(self) -> None:
         candidates = [
-            common_source.make_release_candidate(
+            release_rules.make_release_candidate(
                 version="1.9.0",
                 released_time="2026-04-01",
                 note="filename clue",
@@ -290,7 +291,7 @@ class ParserTests(unittest.TestCase):
                 confidence=0.55,
                 rank=40,
             ),
-            common_source.make_release_candidate(
+            release_rules.make_release_candidate(
                 version="1.9.0",
                 released_time="2026-03-04",
                 note="official table row",
@@ -302,7 +303,7 @@ class ParserTests(unittest.TestCase):
             ),
         ]
 
-        releases = common_source.resolve_release_candidates(candidates, {})
+        releases = release_rules.resolve_release_candidates(candidates, {})
         self.assertEqual(len(releases), 1)
         self.assertEqual(releases[0]["version"], "1.9.0")
         self.assertEqual(releases[0]["confidence"], 0.92)
@@ -312,34 +313,34 @@ class ParserTests(unittest.TestCase):
         for source_type in ("dji_downloads", "sony_cscs", "godox_listing", "bambu_wiki", "tplink_downloads"):
             with self.subTest(source_type=source_type):
                 candidates = [
-                    common_source.make_release_candidate(
+                    release_rules.make_release_candidate(
                         version="1.0", released_time="2026-10-01", evidence_type="official_listing",
                         evidence_text="1.0", confidence=0.95,
                     ),
-                    common_source.make_release_candidate(
+                    release_rules.make_release_candidate(
                         version="2.0", evidence_type="official_listing", evidence_text="2.0", confidence=0.78,
                     ),
                 ]
                 source = {"type": source_type}
-                releases = common_source.resolve_release_candidates(candidates, source)
+                releases = release_rules.resolve_release_candidates(candidates, source)
                 self.assertEqual(releases[0]["version"], "2.0")
                 self.assertEqual(releases[0]["released_time"], "")
-                accepted, reason, merged = ffd.prepare_release_update([candidates[0]], releases, source)
+                accepted, reason, merged = release_rules.prepare_release_update([candidates[0]], releases, source)
                 self.assertTrue(accepted, reason)
-                self.assertEqual(ffd.get_latest_active_release(merged)["version"], "2.0")
+                self.assertEqual(release_rules.get_latest_active_release(merged)["version"], "2.0")
                 source["requires_date"] = True
-                self.assertEqual(common_source.resolve_release_candidates(candidates, source)[0]["version"], "1.0")
+                self.assertEqual(release_rules.resolve_release_candidates(candidates, source)[0]["version"], "1.0")
 
     def test_candidate_resolver_applies_source_contract(self) -> None:
         candidates = [
-            common_source.make_release_candidate(
+            release_rules.make_release_candidate(
                 version="release-candidate",
                 evidence_type="loose_text",
                 evidence_text="release-candidate",
                 confidence=0.95,
                 rank=99,
             ),
-            common_source.make_release_candidate(
+            release_rules.make_release_candidate(
                 version="1.2.3",
                 released_time="2026-04-01",
                 evidence_type="table_row",
@@ -349,7 +350,7 @@ class ParserTests(unittest.TestCase):
             ),
         ]
 
-        releases = common_source.resolve_release_candidates(
+        releases = release_rules.resolve_release_candidates(
             candidates,
             {"expected_version_pattern": r"\d+(?:\.\d+)+"},
         )
@@ -357,9 +358,9 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(releases[0]["version"], "1.2.3")
 
     def test_candidate_resolver_applies_default_source_contracts(self) -> None:
-        releases = common_source.resolve_release_candidates(
+        releases = release_rules.resolve_release_candidates(
             [
-                common_source.make_release_candidate(
+                release_rules.make_release_candidate(
                     version="release-candidate",
                     released_time="2026-04-01",
                     evidence_type="loose_text",
@@ -367,7 +368,7 @@ class ParserTests(unittest.TestCase):
                     confidence=0.95,
                     rank=99,
                 ),
-                common_source.make_release_candidate(
+                release_rules.make_release_candidate(
                     version="11.19.00",
                     released_time="2026-04-01",
                     evidence_type="current_firmware",
@@ -456,11 +457,11 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(releases[0]["released_time"], "2026-05-14")
 
     def test_parse_iso_date_preserves_instant_for_offset_aware_inputs(self) -> None:
-        parsed = ffd.parse_iso_date("2026-03-06T10:00:00+02:00")
+        parsed = release_rules.parse_iso_date("2026-03-06T10:00:00+02:00")
         self.assertIsNotNone(parsed)
         self.assertEqual(parsed.isoformat(), "2026-03-06T08:00:00+00:00")
 
-        parsed_z = ffd.parse_iso_date("2026-03-06T08:00:00Z")
+        parsed_z = release_rules.parse_iso_date("2026-03-06T08:00:00Z")
         self.assertIsNotNone(parsed_z)
         self.assertEqual(parsed_z.isoformat(), "2026-03-06T08:00:00+00:00")
 
@@ -780,8 +781,8 @@ class ParserTests(unittest.TestCase):
 
     def test_fetch_bytes_does_not_retry_http_404(self) -> None:
         with (
-            mock.patch.object(common_source.urllib.request, "urlopen") as mocked_urlopen,
-            mock.patch.object(common_source.time, "sleep") as mocked_sleep,
+            mock.patch.object(network.urllib.request, "urlopen") as mocked_urlopen,
+            mock.patch.object(network.time, "sleep") as mocked_sleep,
         ):
             mocked_urlopen.side_effect = urllib.error.HTTPError(
                 url="https://example.com/missing.pdf",
@@ -791,7 +792,7 @@ class ParserTests(unittest.TestCase):
                 fp=io.BytesIO(b"not found"),
             )
             with self.assertRaises(urllib.error.HTTPError):
-                common_source.fetch_bytes("https://example.com/missing.pdf", timeout=5)
+                network.fetch_bytes("https://example.com/missing.pdf", timeout=5)
 
         self.assertEqual(mocked_urlopen.call_count, 1)
         mocked_sleep.assert_not_called()
@@ -998,12 +999,12 @@ class ParserTests(unittest.TestCase):
             }
         ]
 
-        accepted_primary, _ = ffd.should_accept_release_update(
+        accepted_primary, _ = release_rules.should_accept_release_update(
             current,
             incoming_older,
             {"type": "dji_downloads"},
         )
-        accepted_fallback, _ = ffd.should_accept_release_update(
+        accepted_fallback, _ = release_rules.should_accept_release_update(
             current,
             incoming_older,
             {"type": "dji_downloads", "allow_regression": True},
