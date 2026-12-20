@@ -58,7 +58,7 @@ def format_age(days: int | None) -> str:
     if days < 30:
         return f"{days} days"
     months = days // 30
-    if months < 12:
+    if days < 365:
         return f"{months} month{'s' if months != 1 else ''}"
     years = days // 365
     return f"{years} year{'s' if years != 1 else ''}"

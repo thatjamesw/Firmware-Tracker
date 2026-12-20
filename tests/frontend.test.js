@@ -164,3 +164,8 @@ test('daily signals rotate through unique messages with two coffee themes per we
   assert.ok(week.some(message => /^(Grind|Brew|Try|Use) /.test(message)));
   assert.ok(week.some(message => /^The (grinder|kettle|coffee scale|filter paper|dripper|trusty coffee scoop|bag of beans|hand grinder|favourite mug|last coffee bean) /.test(message)));
 });
+
+test('age stays in months until the first full year', () => {
+  const {formatAge} = app();
+  assert.deepEqual([359, 360, 364, 365].map(formatAge), ['11 months', '12 months', '12 months', '1 year']);
+});
