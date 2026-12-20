@@ -307,23 +307,86 @@
         "url": "https://sourceforge.net/projects/asuswrt-merlin/rss?path=/RT-AX86U/Release",
         "page_url": "https://sourceforge.net/projects/asuswrt-merlin/files/RT-AX86U/Release/",
         "requires_date": true
+      },
+      "epson_et8550_firmware": {
+        "type": "epson_downloads",
+        "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
+        "kind": "Firmware Updater",
+        "os": "macOS Golden Gate 27",
+        "fallback_source": {
+          "type": "static",
+          "page_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB",
+          "manual_verified_utc": "2026-12-20T09:59:00Z",
+          "release": {
+            "version": "OP09QA",
+            "released_time": "",
+            "release_note": {
+              "en": "Epson lists OP09QA for the ET-8550. Check the printer or Epson Software Updater for availability. The Firmware Recovery Tool is for recovery mode only."
+            },
+            "active": true,
+            "arb": null,
+            "evidence": {
+              "type": "epson_manual_verification",
+              "text": "ET-8550 Series Firmware Updater FWCJ21TL_OP09QA.dmg",
+              "source_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB"
+            },
+            "confidence": 0.85
+          }
+        }
+      },
+      "epson_et8550_driver": {
+        "type": "epson_downloads",
+        "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
+        "kind": "Driver",
+        "os": "macOS Golden Gate 27"
+      },
+      "epson_et8550_scan": {
+        "type": "epson_downloads",
+        "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
+        "kind": "EPSON Scan 2",
+        "os": "macOS Golden Gate 27"
+      },
+      "epson_et8550_updater": {
+        "type": "epson_downloads",
+        "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
+        "kind": "Epson Software Updater",
+        "os": "macOS Golden Gate 27"
+      },
+      "final_cut_pro": {
+        "type": "final_cut_downloads",
+        "url": "https://itunes.apple.com/lookup?id=424389933&country=fi",
+        "page_url": "https://support.apple.com/en-us/102825"
+      },
+      "davinci_resolve": {
+        "type": "resolve_downloads",
+        "url": "https://www.blackmagicdesign.com/api/support/us/downloads.json",
+        "page_url": "https://www.blackmagicdesign.com/support/family/davinci-resolve-and-fusion"
+      },
+      "lightroom_classic": {
+        "type": "lightroom_downloads",
+        "url": "https://helpx.adobe.com/lightroom-classic/desktop/introduction-to-lightroom-classic/release-notes.html"
+      },
+      "calibrite_profiler": {
+        "type": "calibrite_downloads",
+        "url": "https://calibrite.com/us/software-downloads/"
       }
     },
     "sync_status": {
       "last_run_utc": "2026-12-20T04:45:52Z",
       "health_counts": {
-        "ok": 26,
+        "ok": 32,
         "ok_empty": 1,
         "no_entries": 0,
         "error": 0,
         "transient_error": 0,
         "guardrail_rejected": 0,
-        "missing_source": 0
+        "missing_source": 0,
+        "manual_fallback": 2
       },
       "vendor_health": {
         "apple": {
           "status": "ok",
-          "ok_count": 5,
+          "ok_count": 6,
           "issues": [],
           "transient_count": 0,
           "last_success_utc": "2026-12-20T04:45:52Z",
@@ -408,6 +471,42 @@
           "issues": [],
           "transient_count": 0,
           "last_success_utc": "2026-12-20T04:45:52Z",
+          "consecutive_failures": 0,
+          "last_error_type": ""
+        },
+        "epson": {
+          "status": "ok",
+          "ok_count": 3,
+          "issues": [],
+          "transient_count": 0,
+          "last_success_utc": "2026-12-20T10:00:55Z",
+          "consecutive_failures": 0,
+          "last_error_type": ""
+        },
+        "blackmagic": {
+          "status": "ok",
+          "ok_count": 1,
+          "issues": [],
+          "transient_count": 0,
+          "last_success_utc": "2026-12-20T10:00:55Z",
+          "consecutive_failures": 0,
+          "last_error_type": ""
+        },
+        "adobe": {
+          "status": "ok",
+          "ok_count": 1,
+          "issues": [],
+          "transient_count": 0,
+          "last_success_utc": "2026-12-20T10:00:55Z",
+          "consecutive_failures": 0,
+          "last_error_type": ""
+        },
+        "calibrite": {
+          "status": "ok",
+          "ok_count": 1,
+          "issues": [],
+          "transient_count": 0,
+          "last_success_utc": "2026-12-20T10:00:55Z",
           "consecutive_failures": 0,
           "last_error_type": ""
         }
@@ -629,6 +728,71 @@
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
+        },
+        "epson_et8550_firmware": {
+          "vendor": "static",
+          "status": "manual_fallback",
+          "last_success_utc": "",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": "no firmware entries parsed",
+          "manual_verified_utc": "2026-12-20T09:59:00Z"
+        },
+        "epson_et8550_driver": {
+          "vendor": "epson",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:53Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "epson_et8550_scan": {
+          "vendor": "epson",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:53Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "epson_et8550_updater": {
+          "vendor": "epson",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:53Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "final_cut_pro": {
+          "vendor": "apple",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:53Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "davinci_resolve": {
+          "vendor": "blackmagic",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:54Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "lightroom_classic": {
+          "vendor": "adobe",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:54Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "calibrite_profiler": {
+          "vendor": "calibrite",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:00:55Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
         }
       },
       "issues": [],
@@ -703,6 +867,24 @@
       "title": "Vehicles",
       "devices": {
         "byd_sealion_7": "BYD Sealion 7"
+      }
+    },
+    "printing": {
+      "title": "Printing",
+      "devices": {
+        "epson_et8550_firmware": "Epson ET-8550 Firmware",
+        "epson_et8550_driver": "Epson ET-8550 Printer Driver (Mac)",
+        "epson_et8550_scan": "Epson ET-8550 Scan 2 (Mac)",
+        "epson_et8550_updater": "Epson ET-8550 Software Updater (Mac)"
+      }
+    },
+    "creative_software": {
+      "title": "Creative software",
+      "devices": {
+        "final_cut_pro": "Final Cut Pro",
+        "davinci_resolve": "DaVinci Resolve",
+        "lightroom_classic": "Adobe Lightroom Classic",
+        "calibrite_profiler": "Calibrite PROFILER"
       }
     }
   },
@@ -2106,6 +2288,158 @@
             "type": "merlin_stable_rss",
             "text": "/RT-AX86U/Release/RT-AX86U_3004_388.13_0.zip",
             "source_url": "https://sourceforge.net/projects/asuswrt-merlin/rss?path=/RT-AX86U/Release"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "epson_et8550_firmware": {
+      "releases": [
+        {
+          "version": "OP09QA",
+          "released_time": "",
+          "release_note": {
+            "en": "Epson lists OP09QA for the ET-8550. Check the printer or Epson Software Updater for availability. The Firmware Recovery Tool is for recovery mode only."
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "epson_manual_verification",
+            "text": "ET-8550 Series Firmware Updater FWCJ21TL_OP09QA.dmg",
+            "source_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB"
+          },
+          "confidence": 0.85
+        }
+      ]
+    },
+    "epson_et8550_driver": {
+      "releases": [
+        {
+          "version": "13.51",
+          "released_time": "2026-11-20",
+          "release_note": {
+            "en": "ET-8550 \u2022 macOS Golden Gate 27 (.dmg)"
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "epson_downloads",
+            "text": "Driver (v13.51)",
+            "source_url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "epson_et8550_scan": {
+      "releases": [
+        {
+          "version": "6.7.84.0",
+          "released_time": "2025-09-18",
+          "release_note": {
+            "en": "ET-8550 \u2022 macOS Golden Gate 27 (.dmg)"
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "epson_downloads",
+            "text": "EPSON Scan 2 (v6.7.84.0)",
+            "source_url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "epson_et8550_updater": {
+      "releases": [
+        {
+          "version": "3.01",
+          "released_time": "2026-07-07",
+          "release_note": {
+            "en": "ET-8550 \u2022 macOS Golden Gate 27 (.dmg)"
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "epson_downloads",
+            "text": "Epson Software updater (v3.01)",
+            "source_url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "final_cut_pro": {
+      "releases": [
+        {
+          "version": "13.0.1",
+          "released_time": "2026-12-14",
+          "release_note": {
+            "en": "\u2022 Fixes an issue that could prevent dragging short clip ranges from the browser to the timeline\n\u2022 Fixes an issue that caused the Sync Selection to Monitoring Angle command to not align clips in a multicam clip\n\u2022 Fixes an issue that caused the progress bar to not appear when a multicam clip was created\n\u2022 Fixes an issue that caused the Content Created metadata field to appear blank in the browser for multicam, compound and synced clips\n\nAlso Recently Added:\n\u2022 Keep timeline clips in place by disconnecting them from the primary storyline\n\u2022 Animate your footage with more precise keyframe easing options to fine-tune speed, position, scale and more\n\u2022 Generate captions and search transcripts in 23 new supported languages*\n\n* Requires macOS 27 or later"
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "final_cut_downloads",
+            "text": "Final Cut Pro",
+            "source_url": "https://itunes.apple.com/lookup?id=424389933&country=fi"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "davinci_resolve": {
+      "releases": [
+        {
+          "version": "21.2.2",
+          "released_time": "2026-12-15",
+          "release_note": {
+            "en": "This software update adds support for Blackmagic RAW 6.1, improves 5.1 LFE output from nested timelines and ARRI RAW input transforms in ACES AMF exports. Technical support for the free version of DaVinci Resolve 21 is only available via the Blackmagic Design community forums."
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "resolve_downloads",
+            "text": "DaVinci Resolve 21.2.2",
+            "source_url": "https://www.blackmagicdesign.com/api/support/us/downloads.json"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "lightroom_classic": {
+      "releases": [
+        {
+          "version": "16.1",
+          "released_time": "",
+          "release_note": {
+            "en": "December 2026 release. See Adobe for details."
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "lightroom_downloads",
+            "text": "December 2026 release (version 16.1)",
+            "source_url": "https://helpx.adobe.com/lightroom-classic/desktop/introduction-to-lightroom-classic/release-notes.html"
+          },
+          "confidence": 0.99
+        }
+      ]
+    },
+    "calibrite_profiler": {
+      "releases": [
+        {
+          "version": "3.1.3",
+          "released_time": "2026-09-28",
+          "release_note": {
+            "en": "Calibrite PROFILER for Mac."
+          },
+          "arb": null,
+          "active": true,
+          "evidence": {
+            "type": "calibrite_downloads",
+            "text": "https://github.com/LUMESCA/calibrite-profiler-releases/releases/download/v3.1.3/calibrite-PROFILER-3.1.3.dmg",
+            "source_url": "https://calibrite.com/us/software-downloads/"
           },
           "confidence": 0.99
         }

@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-20T04:45:54Z
+Generated (UTC): 2026-12-20T10:04:59Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,6 +18,10 @@ Generated (UTC): 2026-12-20T04:45:54Z
 | Cameras | Sony 50 1.2 GM | 02 | 2021-06-21 | 5 years | sony_cscs | ok |
 | Cameras | Sony 70-200 GM II | 04 | 2023-12-05 | 3 years | sony_cscs | ok |
 | Cameras | Sony A1 II | 4.00 | 2025-10-30 | 1 year | sony_cscs | ok |
+| Creative software | Adobe Lightroom Classic | 16.1 | - | - | lightroom_downloads | ok |
+| Creative software | Calibrite PROFILER | 3.1.3 | 2026-09-28 | 2 months | calibrite_downloads | ok |
+| Creative software | DaVinci Resolve | 21.2.2 | 2026-12-15 | 5 days | resolve_downloads | ok |
+| Creative software | Final Cut Pro | 13.0.1 | 2026-12-14 | 6 days | final_cut_downloads | ok |
 | Drones | Avata 2 | 01.00.0600 | 2026-11-13 | 1 month | dji_downloads | ok |
 | Drones | Mini 5 Pro | 01.00.1000 | 2026-12-17 | 3 days | dji_downloads | ok |
 | Gaming | PlayStation 5 | 26.08-14.42.00 | - | - | playstation_support | ok |
@@ -29,4 +33,8 @@ Generated (UTC): 2026-12-20T04:45:54Z
 | Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 1 month | pihole_releases | ok |
 | Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 2 months | pihole_releases | ok |
 | Networking | TP-Link Deco BE65 v2 | 1.3.6 Build 26111812 | 2026-11-26 | 24 days | tplink_downloads | ok |
+| Printing | Epson ET-8550 Firmware | OP09QA | - | - | epson_downloads | manually verified |
+| Printing | Epson ET-8550 Printer Driver (Mac) | 13.51 | 2026-11-20 | 1 month | epson_downloads | ok |
+| Printing | Epson ET-8550 Scan 2 (Mac) | 6.7.84.0 | 2025-09-18 | 1 year | epson_downloads | ok |
+| Printing | Epson ET-8550 Software Updater (Mac) | 3.01 | 2026-07-07 | 5 months | epson_downloads | ok |
 | Vehicles | BYD Sealion 7 | 3.3.0 | - | - | byd_release_notes | ok |

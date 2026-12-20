@@ -119,6 +119,11 @@
             "pihole_releases",
             "byd_release_notes",
             "merlin_releases",
+            "epson_downloads",
+            "final_cut_downloads",
+            "resolve_downloads",
+            "lightroom_downloads",
+            "calibrite_downloads",
             "static"
           ]
         },
@@ -133,6 +138,7 @@
         "release": {
           "$ref": "#/$defs/release"
         },
+        "os": {"type": "string", "minLength": 1},
         "mdl": {
           "type": "string",
           "minLength": 1
@@ -190,6 +196,13 @@
       },
       "additionalProperties": true,
       "allOf": [
+        {
+          "if": {"properties": {"type": {"const": "epson_downloads"}}},
+          "then": {
+            "required": ["url", "kind", "os"],
+            "properties": {"kind": {"enum": ["Driver", "EPSON Scan 2", "Epson Software Updater", "Firmware Updater"]}}
+          }
+        },
         {
           "if": {
             "properties": {
@@ -309,7 +322,8 @@
           "if": {
             "properties": {
               "type": {
-                "enum": ["playstation_support", "pihole_releases", "byd_release_notes", "merlin_releases"]
+                "enum": ["playstation_support", "pihole_releases", "byd_release_notes", "merlin_releases",
+                         "final_cut_downloads", "resolve_downloads", "lightroom_downloads", "calibrite_downloads"]
               }
             }
           },
