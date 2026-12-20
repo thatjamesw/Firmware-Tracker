@@ -13,6 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from sources import common, dji, apple, atomos, bambu, godox
 from fetch_firmware_details import prepare_release_update
+from health import build_sync_status
 import fetch_firmware_details as ffd
 
 FIXTURES = Path(__file__).parent / 'fixtures'
@@ -188,7 +189,7 @@ class RobustParserTests(unittest.TestCase):
                 with self.subTest(vendor=vendor, status=status):
                     prior = {'device_health': {'camera': {'last_success_utc': '2026-01-01T00:00:00Z', 'consecutive_failures': 2}}}
                     result = {'device_id': 'camera', 'vendor': vendor, 'status': status, 'reason': 'failed check'}
-                    summary = ffd.build_sync_status([result], prior)
+                    summary = build_sync_status([result], prior)
                     health = summary['device_health']['camera']
                     self.assertEqual(health['last_success_utc'], '2026-01-01T00:00:00Z')
                     self.assertEqual(health['consecutive_failures'], 3)
@@ -291,7 +292,7 @@ class RobustParserTests(unittest.TestCase):
                 atomos.sync_atomos_support({'url': url, 'model': 'Ninja V'}, 5)
 
     def test_atomos_403_uses_verified_manual_fallback_without_claiming_a_live_check(self):
-        from fetch_firmware_details import _process_device, build_sync_status
+        from fetch_firmware_details import _process_device
         source = {
             'type': 'atomos_support', 'url': 'https://www.atomos.com/product-support/', 'model': 'Ninja V',
             'fallback_source': {

@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from fetch_firmware_details import build_sync_status
+from health import build_sync_status
 from manage_devices import update_health
 
 
@@ -17,3 +17,16 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(status["health_counts"], counts)
         self.assertEqual(counts["manual_fallback"], 1)
         self.assertEqual(counts["ok"], 1)
+
+    def test_edit_does_not_increment_unrelated_failures_or_advance_scan_time(self):
+        failed = dict(device_id="camera", vendor="sony", status="error", reason="no entries")
+        status = build_sync_status([failed])
+        status["last_run_utc"] = "prior"
+        payload = {"sources": {"sync_status": status}}
+        update_health(payload, "lens", dict(status="ok", vendor="sony"))
+        self.assertEqual(status["last_run_utc"], "prior")
+        self.assertEqual(status["vendor_health"]["sony"]["consecutive_failures"], 1)
+        self.assertEqual(status["vendor_health"]["sony"]["ok_count"], 1)
+        update_health(payload, "camera", None)
+        self.assertEqual(status["vendor_health"]["sony"]["status"], "ok")
+        self.assertEqual(status["max_issue_streak_days"], 0)

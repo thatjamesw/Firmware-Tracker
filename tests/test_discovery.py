@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import discovery
+from health import build_sync_status
 import fetch_firmware_details as scan
 from sources import apple, common
 
@@ -34,7 +35,7 @@ class DiscoveryTests(unittest.TestCase):
         }
 
     def review(self, result, prior=None):
-        status = scan.build_sync_status([result], prior)
+        status = build_sync_status([result], prior)
         with patch.object(common, "_download", side_effect=AssertionError("unexpected network call")) as network:
             findings = discovery.review_scan([result], status, prior or {}, {"device": "Camera"})
             network.assert_not_called()

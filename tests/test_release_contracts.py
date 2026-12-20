@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from health import build_device_health
 import fetch_firmware_details as ffd
 from generate_index import build_device_download_pages
 from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
@@ -130,7 +131,7 @@ class ReleaseContractTests(unittest.TestCase):
                 b'<div class="support-resource__attribute">38 MB</div><div class="support-resource__attribute">.dmg</div></div>')
         with patch.object(macos, 'fetch_bytes', side_effect=[html, EPSON_LIST, EPSON_DETAILS]) as fetch:
             result = ffd.process_device('epson', 'ET-8550', source, 1)
-            self.assertEqual(ffd.build_device_health(result, {}, 'now')['status'], 'ok')
+            self.assertEqual(build_device_health(result, {}, 'now')['status'], 'ok')
             latest, = result['releases']
             self.assertEqual((latest['version'], latest['released_time']), ('OP09QA', '2026-11-11'))
             self.assertEqual(fetch.call_args.args[0], 'https://www.epson.jp/dl_soft/readme/47299.htm')

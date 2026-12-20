@@ -19,6 +19,7 @@ from typing import Any
 
 from jsonschema import ValidationError, validate as jsonschema_validate
 
+from health import build_sync_status
 from discovery import review_scan
 from sources import SOURCE_VENDOR, SYNC_HANDLERS
 from sources import apple as apple_source
@@ -445,120 +446,6 @@ def _process_device(
     if debug_enabled:
         print(f"{debug_prefix} final status={final_result.get('status')} reason={final_result.get('reason')}")
     return final_result
-
-
-def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: str) -> dict[str, Any]:
-    status = str(result.get("status") or "")
-    vendor = str(result.get("vendor") or "unknown")
-    healthy = status in {"ok", "ok_empty"}
-    health = {
-        "vendor": vendor,
-        "status": status,
-        "last_success_utc": run_now if healthy else str(prior.get("last_success_utc") or ""),
-        "consecutive_failures": 0 if healthy else int(prior.get("consecutive_failures", 0) or 0) + 1,
-        "last_error_type": "" if healthy else status,
-        "last_error_reason": "" if healthy else str(result.get("reason") or ""),
-    }
-    used_source = result.get("used_source")
-    if healthy and result.get("used_fallback") and vendor == "static" and isinstance(used_source, dict):
-        health.update(
-            status="manual_fallback",
-            last_success_utc=str(prior.get("last_success_utc") or ""),
-            manual_verified_utc=str(used_source.get("manual_verified_utc") or ""),
-            last_error_reason=str(result.get("fallback_reason") or ""),
-        )
-    return health
-
-
-def build_sync_status(results: list[dict[str, Any]], prior_sync_status: dict[str, Any] | None = None) -> dict[str, Any]:
-    issues = []
-    transient_issues = []
-    prior_streaks = prior_sync_status.get("issue_streaks", {}) if isinstance(prior_sync_status, dict) else {}
-    prior_device_health = prior_sync_status.get("device_health", {}) if isinstance(prior_sync_status, dict) else {}
-    prior_vendor_health = prior_sync_status.get("vendor_health", {}) if isinstance(prior_sync_status, dict) else {}
-    issue_streaks: dict[str, int] = {}
-    device_health: dict[str, dict[str, Any]] = {}
-    health_counts = {
-        "ok": 0,
-        "ok_empty": 0,
-        "no_entries": 0,
-        "error": 0,
-        "transient_error": 0,
-        "guardrail_rejected": 0,
-        "missing_source": 0,
-        "manual_fallback": 0,
-    }
-    by_vendor: dict[str, dict[str, Any]] = {}
-    run_now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    for result in results:
-        status = str(result.get("status") or "")
-        vendor = str(result.get("vendor") or "unknown")
-        device_id = str(result.get("device_id") or "")
-        reason = str(result.get("reason") or "")
-
-        vendor_entry = by_vendor.setdefault(vendor, {"ok": 0, "issues": [], "transient_count": 0})
-        prev_device = prior_device_health.get(device_id, {}) if isinstance(prior_device_health, dict) else {}
-        device_health[device_id] = build_device_health(result, prev_device, run_now)
-        health_counts[device_health[device_id]["status"]] += 1
-        if status in {"ok", "ok_empty"}:
-            vendor_entry["ok"] += 1
-        elif status == "transient_error":
-            vendor_entry["transient_count"] += 1
-            transient_issues.append({"vendor": vendor, "device_id": device_id, "status": status, "reason": reason})
-        elif vendor != "static":
-            vendor_entry["issues"].append({"device_id": device_id, "status": status, "reason": reason})
-            streak_key = f"{vendor}:{device_id}"
-            prev_streak = prior_streaks.get(streak_key, 0)
-            try:
-                prev_streak_num = int(prev_streak)
-            except (TypeError, ValueError):
-                prev_streak_num = 0
-            streak_days = max(1, prev_streak_num + 1)
-            issue_streaks[streak_key] = streak_days
-            issues.append(
-                {
-                    "vendor": vendor,
-                    "device_id": device_id,
-                    "status": status,
-                    "reason": reason,
-                    "streak_days": streak_days,
-                }
-            )
-
-    vendor_health = {}
-    for vendor, entry in by_vendor.items():
-        if vendor == "static":
-            continue
-        prev_vendor = prior_vendor_health.get(vendor, {}) if isinstance(prior_vendor_health, dict) else {}
-        issue_count = len(entry["issues"])
-        transient_count = int(entry.get("transient_count", 0))
-        had_failure = issue_count > 0 or transient_count > 0
-        prev_vendor_failures = int(prev_vendor.get("consecutive_failures", 0) or 0)
-        vendor_health[vendor] = {
-            "status": "issue" if issue_count else ("transient_issue" if transient_count else "ok"),
-            "ok_count": entry["ok"],
-            "issues": entry["issues"],
-            "transient_count": transient_count,
-            "last_success_utc": str(prev_vendor.get("last_success_utc") or "") if had_failure else run_now,
-            "consecutive_failures": (prev_vendor_failures + 1) if had_failure else 0,
-            "last_error_type": (
-                entry["issues"][0]["status"] if issue_count else ("transient_error" if transient_count else "")
-            ),
-        }
-
-    max_issue_streak_days = max(issue_streaks.values(), default=0)
-
-    return {
-        "last_run_utc": run_now,
-        "health_counts": health_counts,
-        "vendor_health": vendor_health,
-        "device_health": device_health,
-        "issues": issues,
-        "transient_issues": transient_issues,
-        "issue_streaks": issue_streaks,
-        "max_issue_streak_days": max_issue_streak_days,
-    }
 
 
 def format_scan_summary(sync_status: dict, updated_devices: list[str], metrics: dict, device_names: dict) -> str:

@@ -12,6 +12,7 @@ FIXTURES_DIR = Path(__file__).resolve().parent / "fixtures"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
+from health import build_sync_status
 import fetch_firmware_details as ffd  # noqa: E402
 from sources import apple as apple_source  # noqa: E402
 from sources import atomos as atomos_source  # noqa: E402
@@ -802,7 +803,7 @@ class ParserTests(unittest.TestCase):
             {"device_id": "wa520", "status": "ok", "reason": "", "vendor": "dji"},
         ]
 
-        status = ffd.build_sync_status(results, prior)
+        status = build_sync_status(results, prior)
         self.assertEqual(status["max_issue_streak_days"], 3)
         self.assertEqual(status["issue_streaks"]["dji:wa150"], 3)
         self.assertEqual(status["issues"][0]["streak_days"], 3)
