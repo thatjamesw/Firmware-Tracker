@@ -5,14 +5,16 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function app() {
-  const functions = fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8");
   const storage = new Map();
   const context = vm.createContext({
     TRACKER_CONFIG: {},
     localStorage: {getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v)},
     Intl, Date,
   });
-  vm.runInContext(functions, context);
+  for (const filename of ['firmware.js', 'signals.js', 'app.js']) {
+    const source = fs.readFileSync(path.join(__dirname, '../docs', filename), 'utf8');
+    vm.runInContext(source, context, {filename});
+  }
   return context;
 }
 const row = (deviceId, version) => ({deviceId, latest: version ? {version} : null});
