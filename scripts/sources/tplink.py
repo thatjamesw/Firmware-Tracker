@@ -4,9 +4,9 @@ import re
 import urllib.parse
 from typing import Any
 
-from .common import html_to_text, normalize_space, parse_human_date_to_iso
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from .common import download_paths, html_to_text, normalize_space, parse_human_date_to_iso
+from network import cached_response, fetch_bytes
+from releases import make_release_candidate, resolve_release_candidates, version_sort_key
 
 
 def resolve_hardware_version_url(url: str, hardware_version: str) -> str:
@@ -90,3 +90,30 @@ def sync_tplink_downloads(source: dict[str, Any], timeout: int) -> list[dict[str
         )
 
     return resolve_release_candidates(candidates, source)
+
+
+def download_evidence(source: dict, _name: str, latest: dict | None):
+    model, hw = source.get("model"), source.get("hardware_version")
+    if not model or not hw:
+        return set(), set()
+    data = cached_response(resolve_hardware_version_url(source["url"], hw))
+    if not data:
+        return set(), set()
+    # On a hardware-specific Deco page, newer ZIPs omit the model and
+    # truncate the eight-digit build to its six-digit date.
+    prefix = re.escape(model).replace(r"\ ", r"[ _-]*")
+    prefix = rf"{prefix}(?:\([a-z]+\))?[ _-]+{re.escape(hw)}"
+    if model.lower().startswith("deco "):
+        prefix = rf"(?:{prefix}|Deco)"
+    pattern = re.compile(
+        rf"^{prefix}[ _-]+(\d+(?:\.\d+){{1,3}})[ _-]+(?:Build[ _-]*)?(\d{{6}}(?:\d{{2}})?)\.zip$", re.I)
+    paths, versions = set(), set()
+    for path in download_paths(data.decode(errors="replace")):
+        match = pattern.match(path.rsplit("/", 1)[-1])
+        if match:
+            paths.add(path)
+            versions.add(f"{match[1]} Build {match[2]}")
+    # Treat a matching date-only filename as consistent with the parsed build.
+    if latest and versions and max(versions, key=version_sort_key) == latest["version"][:-2]:
+        versions.add(latest["version"])
+    return paths, versions

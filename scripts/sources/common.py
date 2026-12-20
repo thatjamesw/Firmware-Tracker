@@ -8,6 +8,7 @@ from datetime import datetime
 from html import unescape
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -77,3 +78,21 @@ def parse_human_date_to_iso(date_text: str) -> str:
         except ValueError:
             continue
     return as_iso_date(clean)
+
+
+def download_paths(html: str):
+    for match in re.finditer(r'''\bhref\s*=\s*["']([^"']{1,2048})["']''', html, re.I):
+        path = unquote(urlsplit(match[1]).path)
+        if path.lower().endswith((".zip", ".rar", ".bin", ".exe")):
+            yield path
+
+
+def filename_versions(paths: set[str]) -> set[str]:
+    versions = set()
+    for path in paths:
+        if path.startswith("heading:"):
+            continue
+        match = re.search(r"(?<![a-z0-9])v(\d{1,5}(?:\.\d{1,5}){1,3})(?![\d.]*\d)", path.rsplit("/", 1)[-1], re.I)
+        if match:
+            versions.add(match[1])
+    return versions

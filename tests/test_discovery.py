@@ -12,7 +12,7 @@ from health import build_sync_status
 import network
 import releases as release_rules
 import fetch_firmware_details as scan
-from sources import apple
+from sources import apple, dji, tplink
 
 
 class DiscoveryTests(unittest.TestCase):
@@ -93,7 +93,7 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(network.fetch_metrics()["requests"], 2)
 
     def test_unparseable_second_feed_is_advisory(self):
-        with patch.object(discovery, "cached_response", return_value=b"bad"):
+        with patch.object(apple, "cached_response", return_value=b"bad"):
             status, message = self.review({"device_id": "device", "vendor": "apple", "status": "ok",
                                            "used_source": self.sources["apple_watchos"]})
         self.assertIn("unavailable", message)
@@ -158,14 +158,14 @@ class DiscoveryTests(unittest.TestCase):
         status, message = self.review(result)
         self.assertFalse(message)
         self.assertIn("firmware_fingerprint", status["device_health"]["device"])
-        with patch.object(discovery, "cached_response", return_value=html.replace(b"261118.zip", b"261121.zip")):
+        with patch.object(tplink, "cached_response", return_value=html.replace(b"261118.zip", b"261121.zip")):
             self.assertIn("Conflict: download 1.3.6 Build 261121", self.review(result, status)[1])
 
     def test_dji_release_note_links_are_model_scoped(self):
         source = {"type": "dji_downloads", "url": "https://example.com", "model": "Mini 5 Pro"}
         html = b'''<a href="/DJI_Mini_5_Pro_Release_Notes_v01.02.0030.pdf?token=1">PDF</a>
         <a href="/DJI_Avata_2_Release_Notes_v99.99.99.pdf">PDF</a>'''
-        with patch.object(discovery, "cached_response", return_value=html):
-            paths, versions = discovery.firmware_evidence(source, "Camera", {})
+        with patch.object(dji, "cached_response", return_value=html):
+            paths, versions = dji.download_evidence(source, "Camera", {})
         self.assertEqual(versions, {"01.02.0030"})
         self.assertEqual(paths, {"/DJI_Mini_5_Pro_Release_Notes_v01.02.0030.pdf"})
