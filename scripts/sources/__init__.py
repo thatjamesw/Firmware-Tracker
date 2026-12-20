@@ -6,6 +6,7 @@ from .bambu import sync_bambu_wiki
 from .byd import sync_byd_release_notes
 from .dji import sync_dji_downloads
 from .godox import sync_godox_listing
+from . import macos
 from .merlin import sync_merlin_releases
 from .pihole import sync_pihole_releases
 from .playstation import sync_playstation_support
@@ -25,6 +26,11 @@ SYNC_HANDLERS = {
     "pihole_releases": sync_pihole_releases,
     "byd_release_notes": sync_byd_release_notes,
     "merlin_releases": sync_merlin_releases,
+    "epson_downloads": macos.sync_epson,
+    "final_cut_downloads": macos.sync_final_cut,
+    "resolve_downloads": macos.sync_resolve,
+    "lightroom_downloads": macos.sync_lightroom,
+    "calibrite_downloads": macos.sync_calibrite,
     "static": sync_static,
 }
 
@@ -40,5 +46,10 @@ SOURCE_VENDOR = {
     "pihole_releases": "pihole",
     "byd_release_notes": "byd",
     "merlin_releases": "asuswrt-merlin",
+    "epson_downloads": "epson",
+    "final_cut_downloads": "apple",
+    "resolve_downloads": "blackmagic",
+    "lightroom_downloads": "adobe",
+    "calibrite_downloads": "calibrite",
     "static": "static",
 }

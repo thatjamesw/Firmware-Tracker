@@ -24,13 +24,13 @@ on:
       source_type:
         description: 'Source (auto detects the vendor for add; keeps existing for update)'
         type: choice
-        options: [auto, dji_downloads, sony_cscs, godox_listing, apple_support, atomos_support, bambu_wiki, tplink_downloads, playstation_support, pihole_releases, byd_release_notes, merlin_releases, static]
+        options: [auto, dji_downloads, sony_cscs, godox_listing, apple_support, atomos_support, bambu_wiki, tplink_downloads, playstation_support, pihole_releases, byd_release_notes, merlin_releases, epson_downloads, final_cut_downloads, resolve_downloads, lightroom_downloads, calibrite_downloads, static]
         default: auto
       model:
         description: 'Optional model: Sony code, Godox listing title, TP-Link model, or exact DJI/AirPods name'
         type: string
       variant:
-        description: 'If needed: TP-Link V2, Bambu P1, Atomos NinjaVArticle, or Apple ios/macos/watchos/airpods/homepod'
+        description: 'If needed: TP-Link V2, Bambu P1, Atomos NinjaVArticle, Epson component, or Apple ios/macos/watchos/airpods/homepod'
         type: string
       empty_policy:
         description: 'If no firmware is found (keep defaults to reject for new devices)'

@@ -18,6 +18,8 @@ Static firmware-tracking site that deploys on GitHub Pages and syncs from offici
   - Pi-hole Core, Web, and FTL: stable releases from their official GitHub repositories
   - BYD Sealion 7: BYD Norway OTA release notes with BYD Denmark as a fallback
   - ASUS RT-AX86U: Asuswrt-Merlin stable releases from the exact model’s SourceForge RSS feed
+  - Epson ET-8550: [Epson Europe downloads for macOS 27](https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27)
+  - Creative software: Final Cut Pro (Finnish Mac App Store), DaVinci Resolve (Blackmagic Mac releases), Lightroom Classic (Adobe release notes) and Calibrite PROFILER (Mac downloads)
   - Static/manual entries for devices without stable public firmware feeds
 - Generator: `scripts/generate_index.py`
 - Generated browser assets:
@@ -26,6 +28,18 @@ Static firmware-tracking site that deploys on GitHub Pages and syncs from offici
   - `docs/devices/config.js`
   - `docs/FIRMWARE_SUMMARY.md` (repo-friendly markdown snapshot)
 - Frontend: `docs/index.html`
+
+The ET-8550 has separate entries for firmware, the printer driver, Scan 2 and
+Software Updater. The parser checks the selected macOS version and ignores
+recovery tools. When Epson omits the regular Firmware Updater, the tracker shows
+a **Manually verified** version. Recheck that version in Epson Download Center
+and update the firmware fallback and verification timestamp in `data/devices.json`.
+When changing macOS targets, update both `selected-os` in the URL and `os` for
+each Epson source. In Manage Devices, use the component name as the variant.
+
+DaVinci Resolve tracks the standard edition and excludes beta releases.
+Lightroom Classic retains the release month in the notes when Adobe omits
+the day. The page edit date can differ from the actual release date.
 
 Apple checks the public software catalogue first for iOS, macOS and HomePod mini 2.
 The iOS bucket includes several product families, so the tracker filters by device.

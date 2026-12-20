@@ -13,7 +13,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import fetch_firmware_details as ffd
 from generate_index import build_device_download_pages
-from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, merlin, pihole, playstation, sony
+from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
 
 
 MERLIN_FEED_URL = 'https://sourceforge.net/projects/asuswrt-merlin/rss?path=/RT-AX86U/Release'
@@ -67,6 +67,21 @@ class ReleaseContractTests(unittest.TestCase):
     def test_all_registered_sources_share_the_contract(self):
         fixtures = Path(__file__).parent / 'fixtures'
         cases = [
+            ('epson_downloads', macos, {'kind': 'Driver', 'os': 'macOS Golden Gate 27'},
+             b'<title>ET-8550 Support</title><select id="operating-system"><option selected value="macOS Golden Gate 27"></option></select>'
+             b'<div class="support-resource"><span class="support-resource__title">Driver (v13.51)</span>'
+             b'<div class="support-resource__attribute">v.13.51</div><div class="support-resource__attribute">20-Nov-2026</div>'
+             b'<div class="support-resource__attribute">74 MB</div><div class="support-resource__attribute">.dmg</div></div>'),
+            ('final_cut_downloads', macos, {},
+             b'{"results":[{"trackId":424389933,"trackName":"Final Cut Pro","version":"13.0.1","currentVersionReleaseDate":"2026-12-14T18:00:54Z"}]}'),
+            ('resolve_downloads', macos, {},
+             b'{"downloads":[{"type":"Product Release","numericDate":1797321610000,"date":"Last Tuesday",'
+             b'"urls":{"Mac OS X":[{"downloadTitle":"DaVinci Resolve 21.2.2","beta":255}]}}]}'),
+            ('lightroom_downloads', macos, {},
+             b'<title>Lightroom Classic</title><h2>December 2026 release (version 16.1)</h2>'),
+            ('calibrite_downloads', macos, {},
+             b'<div class="dLoad"><div class="dlInfo"><p><i class="fa-calendar-alt"></i>28/09/2026</p></div>'
+             b'<div class="files"><a href="/calibrite-PROFILER-3.1.3.dmg">Mac</a></div></div>'),
             ('apple_support', apple, {'kind': 'ios'}, (fixtures / 'apple_100100.html').read_bytes()),
             ('atomos_support', atomos, {'article_id': 'NinjaVArticle'}, (fixtures / 'atomos_ninjav.html').read_bytes()),
             ('bambu_wiki', bambu, {'series': 'P1'}, (fixtures / 'bambu_wiki.html').read_bytes()),
@@ -94,6 +109,31 @@ class ReleaseContractTests(unittest.TestCase):
                 self.assertTrue(result['releases'][0]['evidence']['source_url'].startswith('https://'))
         result = ffd.process_device('manual', 'Manual', {'type': 'static', 'release': release('App-managed', '')}, 1)
         self.assertEqual(result['status'], 'ok')
+
+    def test_epson_recovery_tool_is_never_a_firmware_release(self):
+        source = json.loads(ffd.DATA_FILE.read_text())['sources']['device_sources']['epson_et8550_firmware']
+        html = (b'<title>ET-8550</title><select id="operating-system"><option selected value="macOS Golden Gate 27"></option></select>'
+                b'<div class="support-resource"><span class="support-resource__title">Firmware Recovery Tool (vOP10QA)</span>'
+                b'<div class="support-resource__attribute">v.OP10QA</div><div class="support-resource__attribute">20-Nov-2026</div>'
+                b'<div class="support-resource__attribute">38 MB</div><div class="support-resource__attribute">.dmg</div></div>')
+        with patch.object(macos, 'fetch_bytes', return_value=html):
+            result = ffd.process_device('epson', 'ET-8550', source, 1)
+            self.assertEqual(ffd.build_device_health(result, {}, 'now')['status'], 'manual_fallback')
+        live = html.replace(b'Recovery Tool', b'Updater')
+        with patch.object(macos, 'fetch_bytes', return_value=live):
+            self.assertEqual(macos.sync_epson(source, 1)[0]['version'], 'OP10QA')
+            self.assertEqual(macos.sync_epson(dict(source, kind='Driver'), 1), [])
+            self.assertEqual(macos.sync_epson(dict(source, os='macOS Tahoe 26'), 1), [])
+
+    def test_resolve_filters_studio_beta_and_non_mac_releases(self):
+        data = {'downloads': [{'type': 'Product Release', 'numericDate': 1797321610000, 'date': 'Last Tuesday',
+                               'urls': {'Mac OS X': [{'downloadTitle': 'DaVinci Resolve Studio 22.0', 'beta': 255},
+                                                     {'downloadTitle': 'DaVinci Resolve 22.0', 'beta': 1},
+                                                     {'downloadTitle': 'DaVinci Resolve 21.2.2', 'beta': 255}],
+                                        'Windows': [{'downloadTitle': 'DaVinci Resolve 23.0', 'beta': 255}]}}]}
+        with patch.object(macos, 'fetch_bytes', return_value=json.dumps(data).encode()):
+            latest, = macos.sync_resolve({'type': 'resolve_downloads', 'url': 'https://example.org'}, 1)
+        self.assertEqual((latest['version'], latest['released_time']), ('21.2.2', '2026-12-15'))
 
     def test_playstation_selects_latest_version_with_its_own_notes(self):
         source = {'type': 'playstation_support', 'url': 'https://www.playstation.com/example'}

@@ -25,7 +25,12 @@ VENDOR_DOMAINS = {
     "dji_downloads": ("dji.com",),
     "sony_cscs": ("sony.com", "sony.co.uk", "sony.co.jp", "alphauniverse.com"),
     "godox_listing": ("godox.com",),
+    "final_cut_downloads": ("itunes.apple.com",),
     "apple_support": ("apple.com",),
+    "epson_downloads": ("epson.eu", "epson.co.uk"),
+    "resolve_downloads": ("blackmagicdesign.com",),
+    "lightroom_downloads": ("helpx.adobe.com",),
+    "calibrite_downloads": ("calibrite.com",),
     "atomos_support": ("atomos.com",),
     "bambu_wiki": ("bambulab.com",),
     "tplink_downloads": ("tp-link.com",),
@@ -39,6 +44,9 @@ DEFAULT_CATEGORIES = {
     "apple_support": "Apple", "bambu_wiki": "3D Printer", "tplink_downloads": "Networking",
     "playstation_support": "Gaming", "pihole_releases": "Networking", "byd_release_notes": "Vehicles",
     "merlin_releases": "Networking",
+    "epson_downloads": "Printing",
+    "final_cut_downloads": "Creative software", "resolve_downloads": "Creative software",
+    "lightroom_downloads": "Creative software", "calibrite_downloads": "Creative software",
 }
 
 
@@ -83,7 +91,7 @@ def validate_source(source: dict) -> None:
         raise ValueError("Use the Asuswrt-Merlin RSS feed for the exact model's Release folder")
     fields = {
         "sony_cscs": ("mdl",), "godox_listing": ("title_contains",),
-        "apple_support": ("kind",),
+        "apple_support": ("kind",), "epson_downloads": ("kind", "os"),
         "bambu_wiki": ("series",), "tplink_downloads": ("model", "hardware_version"),
     }
     for field in fields.get(kind, ()):
@@ -123,6 +131,9 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
         source.setdefault("area", "us")
         if source.get("fallback_source", {}).get("type") == "sony_cscs":
             source["fallback_source"]["mdl"] = source["mdl"]
+    elif kind == "epson_downloads":
+        source["kind"] = variant or source.get("kind", "")
+        source["os"] = parse_qs(urlparse(url).query).get("selected-os", [""])[0]
     elif kind == "godox_listing":
         source["title_contains"] = model or source.get("title_contains", "")
     elif kind == "apple_support":
