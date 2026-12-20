@@ -189,6 +189,7 @@ test('stale source checks show their date and overdue status', async ({page}) =>
     await route.fulfill({contentType:'application/javascript', body:`const TRACKER_CONFIG = ${JSON.stringify(config)};`});
   });
   await page.goto('/');
+  await expect(page.locator('header #firmware-status-meta')).toBeVisible();
   await expect(page.locator('#firmware-status-meta')).toContainText('2020');
   await expect(page.locator('#firmware-status-meta')).toContainText('Check overdue');
   await page.getByRole('button', {name:'All devices', exact:true}).click();
