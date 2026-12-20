@@ -1,6 +1,6 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-20T10:12:37Z
+Generated (UTC): 2026-12-20T16:39:41Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -29,9 +29,9 @@ Generated (UTC): 2026-12-20T10:12:37Z
 | Lighting | Godox V860II (Sony) | 1.7 | 2018-10-24 | 8 years | godox_listing | ok |
 | Lighting | Godox X3Pro S | 1.11 | 2026-08-14 | 4 months | godox_listing | ok |
 | Networking | ASUS RT-AX86U (Asuswrt-Merlin) | 3004_388.13_2 | 2026-12-13 | 7 days | merlin_releases | ok |
-| Networking | Pi-hole Core | 6.6 | 2026-11-11 | 1 month | pihole_releases | ok |
-| Networking | Pi-hole FTL | 6.9 | 2026-11-11 | 1 month | pihole_releases | ok |
-| Networking | Pi-hole Web | 6.6.1 | 2026-10-17 | 2 months | pihole_releases | ok |
+| Networking | Pi-hole Core | 6.7 | 2026-12-20 | today | pihole_releases | ok |
+| Networking | Pi-hole FTL | 6.9.1 | 2026-12-20 | today | pihole_releases | ok |
+| Networking | Pi-hole Web | 6.6.2 | 2026-12-20 | today | pihole_releases | ok |
 | Networking | TP-Link Deco BE65 v2 | 1.3.6 Build 26111812 | 2026-11-26 | 24 days | tplink_downloads | ok |
 | Printing | Epson ET-8550 Firmware | OP09QA | 2026-11-11 | 1 month | epson_japan_firmware | ok |
 | Printing | Epson ET-8550 Printer Driver (Mac) | 13.51 | 2026-11-20 | 1 month | epson_downloads | ok |
