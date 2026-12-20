@@ -6,14 +6,9 @@ from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 from typing import Any
 
-from .common import (
-    fetch_bytes,
-    html_to_text,
-    make_release_candidate,
-    parse_human_date_to_iso,
-    resolve_release_candidates,
-    parse_html,
-)
+from .common import html_to_text, parse_human_date_to_iso, parse_html
+from network import cached_response, fetch_bytes
+from releases import compare_versions, make_release_candidate, resolve_release_candidates
 
 
 DATE_RE = re.compile(r"\b([0-9]{1,2}\s+[A-Za-z]{3,9}\s+[0-9]{4})\b")
@@ -280,3 +275,20 @@ def extract_published_date(html: str) -> str:
         if parsed:
             return parsed
     return ""
+
+
+def compare_cached_feeds(source: dict) -> str:
+    kind = source.get("kind")
+    if kind not in {"ios", "macos", "watchos"}:
+        return ""
+    catalogue = cached_response(LOOKUP_URL)
+    rss = cached_response(RSS_URL)
+    if catalogue is None or rss is None:
+        return "Apple comparison unavailable: both feeds required"
+    assets = resolve_release_candidates(lookup_candidates(catalogue, source), source)
+    news = resolve_release_candidates(rss_candidates(rss, kind), source)
+    if not assets or not news:
+        return "Apple comparison unavailable: missing stable release"
+    left, right = assets[0]["version"], news[0]["version"]
+    label = "Corroborated" if compare_versions(left, right) == 0 else "Conflict"
+    return f"{label}: Apple catalogue {left}, developer RSS {right}"

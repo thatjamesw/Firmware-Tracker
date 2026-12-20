@@ -45,16 +45,17 @@ def extract_const_json(js_text: str, const_name: str):
 
 
 def check_index_script_refs(html: str) -> None:
-    script_refs = set(re.findall(r'<script\s+src="([^"]+)"', html))
-    required = {
-        "devices/categories.js",
-        "devices/index.js",
-        "devices/config.js",
-        "app.js",
-    }
-    missing = required - script_refs
+    script_refs = re.findall(r'<script\s+src="([^"]+)"', html)
+    required = ["devices/categories.js", "devices/index.js", "devices/config.js",
+                "firmware.js", "signals.js", "app.js"]
+    missing = set(required) - set(script_refs)
     if missing:
         fail(f"docs/index.html missing script refs: {', '.join(sorted(missing))}")
+    if any(script_refs.index(script) > script_refs.index("app.js") for script in required):
+        fail("app.js must load after its dependencies")
+    for script in required:
+        if not (DOCS_DIR / script).is_file():
+            fail(f"missing script: {script}")
 
 
 def main() -> int:
@@ -63,7 +64,6 @@ def main() -> int:
     firmware_js = read_text(FIRMWARE_JS)
     config_js = read_text(CONFIG_JS)
 
-    read_text(DOCS_DIR / "app.js")
     check_index_script_refs(html)
 
     categories = extract_const_json(categories_js, "CATEGORIES")

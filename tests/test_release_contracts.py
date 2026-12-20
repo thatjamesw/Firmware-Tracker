@@ -11,6 +11,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from health import build_device_health
+import network
+import releases as release_rules
 import fetch_firmware_details as ffd
 from generate_index import build_device_download_pages
 from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
@@ -117,7 +120,7 @@ class ReleaseContractTests(unittest.TestCase):
             with self.subTest(kind=kind), patch.object(module, 'fetch_bytes', side_effect=fetch):
                 result = ffd.process_device('device', 'Osmo Pocket 4P', source, 1)
                 self.assertEqual(result['status'], 'ok', result['reason'])
-                common.validate_releases(result['releases'], source)
+                release_rules.validate_releases(result['releases'], source)
                 self.assertTrue(result['releases'][0]['evidence']['source_url'].startswith('https://'))
         result = ffd.process_device('manual', 'Manual', {'type': 'static', 'release': release('App-managed', '')}, 1)
         self.assertEqual(result['status'], 'ok')
@@ -130,7 +133,7 @@ class ReleaseContractTests(unittest.TestCase):
                 b'<div class="support-resource__attribute">38 MB</div><div class="support-resource__attribute">.dmg</div></div>')
         with patch.object(macos, 'fetch_bytes', side_effect=[html, EPSON_LIST, EPSON_DETAILS]) as fetch:
             result = ffd.process_device('epson', 'ET-8550', source, 1)
-            self.assertEqual(ffd.build_device_health(result, {}, 'now')['status'], 'ok')
+            self.assertEqual(build_device_health(result, {}, 'now')['status'], 'ok')
             latest, = result['releases']
             self.assertEqual((latest['version'], latest['released_time']), ('OP09QA', '2026-11-11'))
             self.assertEqual(fetch.call_args.args[0], 'https://www.epson.jp/dl_soft/readme/47299.htm')
@@ -152,8 +155,8 @@ class ReleaseContractTests(unittest.TestCase):
     def test_epson_newer_month_can_have_lower_day(self):
         builds = ['OP28P8', 'OP16Q4', 'OP04Q6', 'OP09QA']
         for before, after in zip(builds, builds[1:]):
-            self.assertEqual(common.compare_versions(after, before), 1)
-            self.assertFalse(ffd.should_accept_release_update([release(after)], [release(before)], {})[0])
+            self.assertEqual(release_rules.compare_versions(after, before), 1)
+            self.assertFalse(release_rules.should_accept_release_update([release(after)], [release(before)], {})[0])
 
     def test_resolve_filters_studio_beta_and_non_mac_releases(self):
         data = {'downloads': [{'type': 'Product Release', 'numericDate': 1797321610000, 'date': 'Last Tuesday',
@@ -217,10 +220,10 @@ class ReleaseContractTests(unittest.TestCase):
                 raise urllib.error.HTTPError(request.full_url, 403, 'rate limit exceeded', {}, None)
             return io.BytesIO(payload)
 
-        common.configure_fetch(0, 0.1)
-        self.addCleanup(common.configure_fetch, 3, 1.5)
-        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
-              patch.object(common.urllib.request, 'urlopen', side_effect=open_release)):
+        network.configure_fetch(0, 0.1)
+        self.addCleanup(network.configure_fetch, 3, 1.5)
+        with (patch.dict(network.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
+              patch.object(network.urllib.request, 'urlopen', side_effect=open_release)):
             for repo in ('pi-hole', 'FTL', 'web'):
                 with self.subTest(repo=repo):
                     source = {'type': 'pihole_releases', 'url': f'https://github.com/pi-hole/{repo}/releases'}
@@ -230,20 +233,20 @@ class ReleaseContractTests(unittest.TestCase):
 
     def test_pihole_token_is_scoped_to_https_release_requests_and_stripped_on_redirect(self):
         endpoint = 'https://api.github.com/repos/pi-hole/FTL/releases/latest'
-        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
-              patch.object(common.urllib.request, 'urlopen', side_effect=lambda *args, **kwargs: io.BytesIO(b'')) as request):
+        with (patch.dict(network.os.environ, {'PIHOLE_GITHUB_TOKEN': 'test-token'}),
+              patch.object(network.urllib.request, 'urlopen', side_effect=lambda *args, **kwargs: io.BytesIO(b'')) as request):
             for url in (endpoint.replace('https:', 'http:'), endpoint.replace('api.github.com', 'example.com'),
                         endpoint.replace('pi-hole/FTL', 'other/repo')):
                 with self.subTest(url=url):
-                    common._download(url, 1)
+                    network._download(url, 1)
                     self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
-            common._download(endpoint, 1)
-            redirect = common.urllib.request.HTTPRedirectHandler().redirect_request(
+            network._download(endpoint, 1)
+            redirect = network.urllib.request.HTTPRedirectHandler().redirect_request(
                 request.call_args.args[0], None, 302, 'Found', {}, 'https://example.com/')
             self.assertIsNone(redirect.get_header('Authorization'))
-        with (patch.dict(common.os.environ, {'PIHOLE_GITHUB_TOKEN': ''}),
-              patch.object(common.urllib.request, 'urlopen', return_value=io.BytesIO(b'')) as request):
-            common._download(endpoint, 1)
+        with (patch.dict(network.os.environ, {'PIHOLE_GITHUB_TOKEN': ''}),
+              patch.object(network.urllib.request, 'urlopen', return_value=io.BytesIO(b'')) as request):
+            network._download(endpoint, 1)
             self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
 
     def test_byd_fallback_scopes_the_build_and_uses_no_invented_day(self):
@@ -300,14 +303,14 @@ class ReleaseContractTests(unittest.TestCase):
                 self.assertEqual(invalid, before)
 
     def test_date_and_empty_policies(self):
-        common.validate_releases([release(date='')], {'type': 'static'})
-        common.validate_releases([release(date='')], {'type': 'atomos_support'})
+        release_rules.validate_releases([release(date='')], {'type': 'static'})
+        release_rules.validate_releases([release(date='')], {'type': 'atomos_support'})
         for allow_empty in (False, True):
             with patch.object(ffd, 'sync_device', return_value=[]):
                 result = ffd.process_device('device', 'Device', {'type': 'dji_downloads', 'allow_empty': allow_empty}, 1)
             self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
         with self.assertRaisesRegex(ValueError, 'version_pattern'):
-            common.validate_releases([release('wrong')], {'type': 'sony_cscs'})
+            release_rules.validate_releases([release('wrong')], {'type': 'sony_cscs'})
 
     def test_verified_new_versions_survive_missing_metadata_and_wrong_product_hints(self):
         cases = [
@@ -324,30 +327,30 @@ class ReleaseContractTests(unittest.TestCase):
             source = {'url': 'https://example.com/downloads', **options}
             with self.subTest(module=module.__name__), patch.object(module, 'fetch_bytes', return_value=html):
                 releases = handler(source, 1)
-                common.validate_releases(releases, source)
+                release_rules.validate_releases(releases, source)
                 self.assertEqual(releases[0]['version'], expected)
                 self.assertEqual(releases[0]['released_time'], '')
 
     def test_normalization_does_not_modify_notes(self):
         raw = release() | {'release_note': {'fr': 'Bonjour'}}
         before = copy.deepcopy(raw)
-        self.assertEqual(common.normalize_release(raw)['release_note'], {'en': ''})
+        self.assertEqual(release_rules.normalize_release(raw)['release_note'], {'en': ''})
         self.assertEqual(raw, before)
 
     def test_retryable_http_statuses_and_wrapped_errors(self):
-        for code in (*sorted(common.RETRYABLE_HTTP), 400, 401, 403, 404):
+        for code in (*sorted(network.RETRYABLE_HTTP), 400, 401, 403, 404):
             with self.subTest(code=code):
                 error = urllib.error.HTTPError('https://example.com', code, 'temporary failure', {}, None)
                 for exc in (error, urllib.error.URLError(error)):
-                    self.assertEqual(ffd.is_transient_network_error(exc), code in common.RETRYABLE_HTTP)
+                    self.assertEqual(network.is_transient_network_error(exc), code in network.RETRYABLE_HTTP)
                 with patch.object(ffd, 'sync_device', side_effect=error):
                     result = ffd.process_device('camera', 'Camera', {'type': 'sony_cscs'}, 1)
-                expected = 'transient_error' if code in common.RETRYABLE_HTTP else 'error'
+                expected = 'transient_error' if code in network.RETRYABLE_HTTP else 'error'
                 self.assertEqual(result['status'], expected)
-                if code in common.RETRYABLE_HTTP:
+                if code in network.RETRYABLE_HTTP:
                     self.assertFalse(ffd.should_fail_on_source_regression(result['status'], result['reason']))
                 error.close()
-        self.assertTrue(ffd.is_transient_network_error(urllib.error.URLError(socket.gaierror('DNS'))))
+        self.assertTrue(network.is_transient_network_error(urllib.error.URLError(socket.gaierror('DNS'))))
 
     def test_atomic_write_preserves_data_on_partial_write_and_replace_failure(self):
         def interrupted(payload, out, **kwargs):
@@ -371,13 +374,13 @@ class ReleaseContractTests(unittest.TestCase):
         current = [release('2.0'), release('0.5')]
         before = copy.deepcopy(current)
         source = {'allow_regression': True}
-        accepted, _, merged = ffd.prepare_release_update(current, [release('1.0')], source)
+        accepted, _, merged = release_rules.prepare_release_update(current, [release('1.0')], source)
         self.assertTrue(accepted)
-        self.assertEqual(common.get_latest_active_release(merged)['version'], '1.0')
+        self.assertEqual(release_rules.get_latest_active_release(merged)['version'], '1.0')
         self.assertFalse(next(r for r in merged if r['version'] == '2.0')['active'])
         self.assertTrue(next(r for r in merged if r['version'] == '0.5')['active'])
         self.assertEqual(current, before)
-        _, _, again = ffd.prepare_release_update(merged, [release('1.0')], source)
+        _, _, again = release_rules.prepare_release_update(merged, [release('1.0')], source)
         self.assertEqual(again, merged)
 
     def test_tplink_builds_survive_history_and_legacy_migration(self):
@@ -385,15 +388,15 @@ class ReleaseContractTests(unittest.TestCase):
                               'evidence': {'type': 'tplink_download_item', 'text': '', 'source_url': 'https://www.tp-link.com/'}}
         source = {'type': 'tplink_downloads'}
         incoming = release('1.2.0 Build 20250101')
-        accepted, _, merged = ffd.prepare_release_update([legacy], [incoming], source)
+        accepted, _, merged = release_rules.prepare_release_update([legacy], [incoming], source)
         self.assertTrue(accepted)
         self.assertEqual(len(merged), 1)
         newer = release('1.2.0 Build 20250102')
-        accepted, _, merged = ffd.prepare_release_update(merged, [newer], source)
+        accepted, _, merged = release_rules.prepare_release_update(merged, [newer], source)
         self.assertTrue(accepted)
         self.assertEqual(len(merged), 2)
-        self.assertEqual(common.get_latest_active_release(merged)['version'], newer['version'])
-        accepted, _, _ = ffd.prepare_release_update(merged, [incoming], source)
+        self.assertEqual(release_rules.get_latest_active_release(merged)['version'], newer['version'])
+        accepted, _, _ = release_rules.prepare_release_update(merged, [incoming], source)
         self.assertFalse(accepted)
         self.assertEqual(legacy['version'], '1.2.0')
 
@@ -405,7 +408,7 @@ class ReleaseContractTests(unittest.TestCase):
         source = {'type': 'tplink_downloads', 'url': 'https://www.tp-link.com/download/', 'model': 'Deco BE65', 'hardware_version': 'V2'}
         with patch.object(tplink, 'fetch_bytes', return_value=html.encode()):
             releases = tplink.sync_tplink_downloads(source, 1)
-        common.validate_releases(releases, source)
+        release_rules.validate_releases(releases, source)
         self.assertEqual(releases[0]['version'], '1.2.0 Build 20250102')
 
     def test_scan_persists_legacy_build_migration_without_duplicate_history(self):
@@ -418,7 +421,7 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(ffd, 'sync_device', return_value=[common.normalize_release(legacy)]),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(ffd, 'sync_device', return_value=[release_rules.normalize_release(legacy)]),
                   patch.object(sys, 'argv', ['scan', '--fail-on-regression']),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.stdout', new_callable=io.StringIO)):
                 self.assertEqual(ffd.main(), 0)
@@ -432,7 +435,9 @@ class ReleaseContractTests(unittest.TestCase):
                    'firmware_index': {name: {'releases': [release()]} for name in ('failed', 'healthy')}}
         def sync(name, source, timeout):
             if name == 'Failed':
-                raise urllib.error.HTTPError('https://example.com', 503, 'Unavailable', {}, None)
+                error = urllib.error.HTTPError('https://example.com', 503, 'Unavailable', {}, None)
+                self.addCleanup(error.close)
+                raise error
             return [release('2.0')]
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
@@ -443,7 +448,7 @@ class ReleaseContractTests(unittest.TestCase):
                 self.assertEqual(ffd.main(), 0)
             updated = json.loads(path.read_text())
             self.assertEqual(updated['firmware_index']['failed'], payload['firmware_index']['failed'])
-            self.assertEqual(common.get_latest_active_release(updated['firmware_index']['healthy']['releases'])['version'], '2.0')
+            self.assertEqual(release_rules.get_latest_active_release(updated['firmware_index']['healthy']['releases'])['version'], '2.0')
 
     def test_workflow_scan_keeps_empty_source_and_publishes_healthy_update(self):
         workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/update-and-deploy.yml').read_text()
@@ -469,7 +474,7 @@ class ReleaseContractTests(unittest.TestCase):
                     self.assertEqual(ffd.main(), 0)
             updated = json.loads(path.read_text())
             self.assertEqual(updated['firmware_index']['failed'], payload['firmware_index']['failed'])
-            self.assertEqual(common.get_latest_active_release(updated['firmware_index']['healthy']['releases'])['version'], '2.0')
+            self.assertEqual(release_rules.get_latest_active_release(updated['firmware_index']['healthy']['releases'])['version'], '2.0')
             self.assertEqual(updated['sources']['sync_status']['device_health']['failed']['status'], 'no_entries')
             self.assertIn('Failed: no entries; no firmware entries parsed', summary.read_text())
             self.assertTrue((root / 'scan-metrics.json').is_file())

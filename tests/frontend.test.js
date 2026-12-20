@@ -5,14 +5,16 @@ const vm = require('node:vm');
 const path = require('node:path');
 
 function app() {
-  const functions = fs.readFileSync(path.join(__dirname, "../docs/app.js"), "utf8");
   const storage = new Map();
   const context = vm.createContext({
     TRACKER_CONFIG: {},
     localStorage: {getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v)},
     Intl, Date,
   });
-  vm.runInContext(functions, context);
+  for (const filename of ['firmware.js', 'signals.js', 'app.js']) {
+    const source = fs.readFileSync(path.join(__dirname, '../docs', filename), 'utf8');
+    vm.runInContext(source, context, {filename});
+  }
   return context;
 }
 const row = (deviceId, version) => ({deviceId, latest: version ? {version} : null});
@@ -163,4 +165,9 @@ test('daily signals rotate through unique messages with two coffee themes per we
     signals[ctx.dailySignalIndex(new Date(2026, 11, 20 + day))]);
   assert.ok(week.some(message => /^(Grind|Brew|Try|Use) /.test(message)));
   assert.ok(week.some(message => /^The (grinder|kettle|coffee scale|filter paper|dripper|trusty coffee scoop|bag of beans|hand grinder|favourite mug|last coffee bean) /.test(message)));
+});
+
+test('age stays in months until the first full year', () => {
+  const {formatAge} = app();
+  assert.deepEqual([359, 360, 364, 365].map(formatAge), ['11 months', '12 months', '12 months', '1 year']);
 });

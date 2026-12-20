@@ -8,10 +8,9 @@ from typing import Any
 
 from pypdf import PdfReader
 
-from .common import (
-    as_iso_date, fetch_bytes, make_release_candidate, normalize_releases,
-    normalize_space, parse_html, resolve_release_candidates,
-)
+from .common import filename_versions, as_iso_date, normalize_space, parse_html
+from network import cached_response, fetch_bytes
+from releases import make_release_candidate, normalize_releases, resolve_release_candidates
 
 
 def parse_dji_release_note_items(downloads_html: str) -> list[dict[str, str]]:
@@ -191,3 +190,13 @@ def sync_dji_downloads(device_name: str, source: dict[str, Any], timeout: int) -
     if last_exc:
         raise last_exc
     return []
+
+
+def download_evidence(source: dict, name: str, _latest: dict | None):
+    data = cached_response(source["url"])
+    if not data:
+        return set(), set()
+    items = parse_dji_release_note_items(data.decode(errors="replace"))
+    links = pick_dji_release_notes_pdfs(items, source.get("model") or name)
+    paths = {urllib.parse.unquote(urllib.parse.urlsplit(link).path) for link in links}
+    return paths, filename_versions(paths)

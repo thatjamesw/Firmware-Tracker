@@ -1,5 +1,4 @@
 import copy
-import json
 import sys
 import unittest
 import urllib.error
@@ -133,6 +132,7 @@ class ManagementTests(unittest.TestCase):
         }
         prior = copy.deepcopy(payload['sources']['sync_status'])
         error = urllib.error.HTTPError(source['url'], 403, 'Forbidden', {}, None)
+        self.addCleanup(error.close)
         with patch.object(atomos, 'fetch_bytes', side_effect=error):
             updated, _ = apply_change(payload, {'action': 'update', 'device_id': 'atomos_ninja_v', 'name': 'My Ninja V'})
         status = updated['sources']['sync_status']

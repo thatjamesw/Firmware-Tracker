@@ -8,16 +8,18 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from fetch_firmware_details import (
-    DATA_FILE, build_device_health, list_tracked_devices, prepare_release_update, process_device, validate_payload_schema,
+    DATA_FILE, list_tracked_devices, process_device, validate_payload_schema,
 )
+from releases import prepare_release_update
+from health import update_health
 from sources import SOURCE_VENDOR
 from sources.apple import AIRPODS_URL
-from sources.common import configure_fetch, write_json_atomic
+from network import configure_fetch
+from sources.common import write_json_atomic
 from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
 from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
 
@@ -177,38 +179,6 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
         source["allow_empty"] = empty_policy == "allow"
     validate_source(source)
     return source
-
-
-def update_health(payload: dict, device_id: str, result: dict | None) -> None:
-    """Refresh only this device; do not count another scan for untouched devices."""
-    status = payload["sources"].get("sync_status")
-    if not status:
-        return
-    health = status.setdefault("device_health", {})
-    prior = health.pop(device_id, {})
-    for key in ("issues", "transient_issues"):
-        status[key] = [i for i in status.get(key, []) if i.get("device_id") != device_id]
-    status["issue_streaks"] = {k: v for k, v in status.get("issue_streaks", {}).items() if not k.endswith(":" + device_id)}
-    if result:
-        health[device_id] = build_device_health(result, prior, datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"))
-    counts = dict.fromkeys(status.get("health_counts", {}), 0)
-    for device in health.values():
-        counts[device["status"]] = counts.get(device["status"], 0) + 1
-    status["health_counts"] = counts
-    status["max_issue_streak_days"] = max(status["issue_streaks"].values(), default=0)
-    for vendor in list(status.get("vendor_health", {})):
-        members = [d for d in health.values() if d.get("vendor") == vendor]
-        if not members:
-            del status["vendor_health"][vendor]
-            continue
-        entry = status["vendor_health"][vendor]
-        entry["issues"] = [i for i in status["issues"] if i.get("vendor") == vendor]
-        entry["ok_count"] = sum(d["status"] in {"ok", "ok_empty"} for d in members)
-        entry["transient_count"] = sum(d["status"] == "transient_error" for d in members)
-        entry["status"] = "issue" if entry["issues"] else ("transient_issue" if entry["transient_count"] else "ok")
-        if entry["status"] == "ok":
-            entry["consecutive_failures"] = 0
-            entry["last_error_type"] = ""
 
 
 def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dict, dict]:

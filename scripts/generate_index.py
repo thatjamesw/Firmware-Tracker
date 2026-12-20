@@ -7,7 +7,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sources.common import get_latest_active_release
+from releases import get_latest_active_release
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data" / "devices.json"
@@ -58,7 +58,7 @@ def format_age(days: int | None) -> str:
     if days < 30:
         return f"{days} days"
     months = days // 30
-    if months < 12:
+    if days < 365:
         return f"{months} month{'s' if months != 1 else ''}"
     years = days // 365
     return f"{years} year{'s' if years != 1 else ''}"

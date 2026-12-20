@@ -9,62 +9,57 @@ import html
 import json
 import os
 import re
-import socket
 import sys
 import time
-import urllib.error
-from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 from jsonschema import ValidationError, validate as jsonschema_validate
 
+from health import build_sync_status
 from discovery import review_scan
 from sources import SOURCE_VENDOR, SYNC_HANDLERS
-from sources import apple as apple_source
-from sources import atomos as atomos_source
-from sources import bambu as bambu_source
-from sources import tplink as tplink_source
-from sources.common import (
-    compare_versions, configure_fetch, device_fetch_seconds, fetch_budget,
-    fetch_metrics, get_latest_active_release, normalize_releases, RETRYABLE_HTTP,
-    validate_releases, write_json_atomic,
+from network import (
+    configure_fetch,
+    device_fetch_seconds,
+    fetch_budget,
+    fetch_metrics,
+    is_transient_network_error,
+    is_http_404_error,
 )
+from releases import (
+    compare_versions,
+    get_latest_active_release,
+    normalize_releases,
+    prepare_release_update,
+    should_accept_release_update,
+    validate_releases,
+)
+from sources.common import write_json_atomic
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data" / "devices.json"
 SCHEMA_FILE = ROOT / "data" / "devices.schema.json"
 
 
-def is_transient_network_error(exc: Exception) -> bool:
-    """Detect temporary connectivity failures that should not be treated as persistent source issues."""
-    if isinstance(exc, urllib.error.HTTPError):
-        return int(exc.code) in RETRYABLE_HTTP
-    if isinstance(exc, urllib.error.URLError) and isinstance(exc.reason, Exception):
-        return is_transient_network_error(exc.reason)
-    text = str(exc).lower()
-    transient_markers = (
-        "temporary failure in name resolution",
-        "name or service not known",
-        "nodename nor servname provided",
-        "connection timed out",
-        "timed out",
-        "temporary failure",
-    )
-    if any(marker in text for marker in transient_markers):
-        return True
-    if isinstance(exc, TimeoutError | socket.gaierror):
-        return True
-    return False
+class Attempt(TypedDict):
+    status: str
+    reason: str
 
 
-def is_http_404_error(exc: Exception) -> bool:
-    if isinstance(exc, urllib.error.HTTPError):
-        return int(exc.code) == 404
-    if isinstance(exc, urllib.error.URLError):
-        reason = exc.reason
-        return isinstance(reason, urllib.error.HTTPError) and int(reason.code) == 404
-    return False
+class ScanResult(TypedDict):
+    device_id: str
+    vendor: str
+    source_type: str
+    status: str
+    reason: str
+    releases: list[dict[str, Any]]
+    used_source: NotRequired[dict[str, Any]]
+    used_source_index: NotRequired[int]
+    used_fallback: NotRequired[bool]
+    previous_attempts: NotRequired[list[Attempt]]
+    fallback_reason: NotRequired[str]
+    timing: NotRequired[dict[str, float]]
 
 
 def is_http_forbidden_reason(reason: str) -> bool:
@@ -126,159 +121,6 @@ def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[
     return handler(device_name, source, timeout) if source_type == "dji_downloads" else handler(source, timeout)
 
 
-def parse_iso_date(date_text: str) -> datetime | None:
-    clean = date_text.strip()
-    if clean.endswith("Z"):
-        clean = f"{clean[:-1]}+00:00"
-    try:
-        parsed = datetime.fromisoformat(clean)
-    except ValueError:
-        return None
-    if parsed.tzinfo is None:
-        return parsed.replace(tzinfo=timezone.utc)
-    return parsed.astimezone(timezone.utc)
-
-
-def should_accept_release_update(
-    current_releases: list[dict[str, Any]],
-    new_releases: list[dict[str, Any]],
-    source: dict[str, Any] | None,
-) -> tuple[bool, str]:
-    if not current_releases:
-        return True, ""
-    if not new_releases:
-        return False, "guardrail: new parser output has no releases"
-    if isinstance(source, dict) and bool(source.get("allow_regression")):
-        return True, ""
-
-    current_latest = get_latest_active_release(current_releases)
-    new_latest = get_latest_active_release(new_releases)
-    if not current_latest or not new_latest:
-        return True, ""
-
-    current_version = str(current_latest.get("version") or "").strip()
-    new_version = str(new_latest.get("version") or "").strip()
-    current_date = parse_iso_date(str(current_latest.get("released_time") or ""))
-    new_date = parse_iso_date(str(new_latest.get("released_time") or ""))
-    version_cmp = compare_versions(new_version, current_version)
-    is_airpods_article_source = (
-        isinstance(source, dict)
-        and str(source.get("type") or "") == "apple_support"
-        and str(source.get("kind") or "") == "airpods"
-    )
-
-    if current_version and new_version and version_cmp is not None and version_cmp > 0:
-        return True, ""
-    if current_version and new_version and version_cmp is not None and version_cmp < 0:
-        detail = " and older latest release date" if current_date and new_date and new_date <= current_date else ""
-        return (
-            False,
-            f"guardrail: parser returned an older latest version{detail} than current stored data",
-        )
-
-    if (
-        isinstance(source, dict)
-        and str(source.get("type") or "") == "apple_support"
-        and current_version
-        and new_version
-        and current_version == new_version
-        and current_date
-        and not new_date
-    ):
-        if is_airpods_article_source or source.get("kind") == "homepod":
-            # The HomePod fallback publishes versions without release dates.
-            return True, ""
-        return False, "guardrail: apple latest version unchanged but release date is now missing"
-    if (
-        isinstance(source, dict)
-        and str(source.get("type") or "") == "apple_support"
-        and current_version
-        and new_version
-        and current_version == new_version
-        and current_date
-        and new_date
-        and new_date > current_date
-    ):
-        if is_airpods_article_source:
-            return True, ""
-        return False, "guardrail: apple latest version unchanged but release date moved later"
-    if current_date and new_date and new_date < current_date:
-        return (
-            False,
-            "guardrail: parser returned an older latest release date than current stored data",
-        )
-    return True, ""
-
-
-def release_identity(release: dict[str, Any]) -> str:
-    return str(release.get("version") or "").strip().lower()
-
-
-def merge_release_metadata(
-    current_releases: list[dict[str, Any]],
-    new_releases: list[dict[str, Any]],
-    source: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    """Keep incoming release identity while preserving older metadata the parser can no longer see."""
-    is_airpods_article_source = (
-        isinstance(source, dict)
-        and str(source.get("type") or "") == "apple_support"
-        and str(source.get("kind") or "") == "airpods"
-    )
-    current_releases = normalize_releases(current_releases)
-    new_releases = normalize_releases(new_releases)
-    incoming_latest = get_latest_active_release(new_releases)
-    current_by_version = {
-        release_identity(rel): rel
-        for rel in current_releases
-        if isinstance(rel, dict) and release_identity(rel)
-    }
-    merged: list[dict[str, Any]] = []
-    seen: set[str] = set()
-
-    for rel in new_releases:
-        key = release_identity(rel)
-        if not key:
-            continue
-        prior = current_by_version.get(key, {})
-        item = dict(rel)
-        if prior:
-            if (
-                is_airpods_article_source
-                and item.get("released_time")
-                and prior.get("released_time")
-            ):
-                item["released_time"] = prior["released_time"]
-            elif not item.get("released_time") and prior.get("released_time") and item.get("date_precision") != "unknown":
-                item["released_time"] = prior["released_time"]
-            note = item.get("release_note")
-            prior_note = prior.get("release_note")
-            if (
-                isinstance(prior_note, dict)
-                and isinstance(note, dict)
-                and not str(note.get("en") or "").strip()
-                and str(prior_note.get("en") or "").strip()
-            ):
-                item["release_note"] = prior_note
-        merged.append(item)
-        seen.add(key)
-
-    for rel in current_releases:
-        key = release_identity(rel)
-        if key and key not in seen:
-            preserved = dict(rel)
-            preserved["active"] = bool(preserved.get("active", True))
-            if (
-                source and source.get("allow_regression") and incoming_latest
-                and compare_versions(preserved["version"], incoming_latest["version"]) == 1
-            ):
-                preserved["active"] = False
-            merged.append(preserved)
-            seen.add(key)
-
-    return normalize_releases(merged)
-
-
 def process_device(
     device_id: str,
     device_name: str,
@@ -288,7 +130,7 @@ def process_device(
     debug_devices: set[str] | None = None,
     budget: float = 120,
     current: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
+) -> ScanResult:
     started = time.monotonic()
     with fetch_budget(budget):
         result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current)
@@ -302,20 +144,6 @@ def process_device(
     return result
 
 
-def prepare_release_update(
-    current: list[dict[str, Any]], incoming: list[dict[str, Any]],
-    source: dict[str, Any] | None, status: str = "ok",
-) -> tuple[bool, str, list[dict[str, Any]]]:
-    """Validate raw parser output before history can conceal a regression."""
-    if status == "ok_empty":
-        return True, "", current
-    original = current
-    current = normalize_releases(current)
-    incoming = normalize_releases(incoming)
-    accepted, reason = should_accept_release_update(current, incoming, source)
-    return accepted, reason, merge_release_metadata(current, incoming, source) if accepted else original
-
-
 def _process_device(
     device_id: str,
     device_name: str,
@@ -324,7 +152,7 @@ def _process_device(
     verbose: bool = False,
     debug_devices: set[str] | None = None,
     current: list[dict[str, Any]] | None = None,
-) -> dict[str, Any]:
+) -> ScanResult:
     debug_enabled = verbose or (bool(debug_devices) and device_id in (debug_devices or set()))
     debug_prefix = f"[debug {device_id}]"
     if not isinstance(source, dict):
@@ -350,10 +178,10 @@ def _process_device(
         if isinstance(fallback_source, dict):
             attempts.append(fallback_source)
 
-    last_result: dict[str, Any] = {}
-    allowed_empty_result: dict[str, Any] | None = None
-    undated_sony: dict[str, Any] | None = None
-    previous_attempts = []
+    last_result: ScanResult | None = None
+    allowed_empty_result: ScanResult | None = None
+    undated_sony: ScanResult | None = None
+    previous_attempts: list[Attempt] = []
     for idx, candidate in enumerate(attempts):
         if last_result:
             previous_attempts.append({
@@ -372,7 +200,9 @@ def _process_device(
                 f"{debug_prefix} attempt={idx + 1}/{len(attempts)} "
                 f"type={source_type} fallback={used_fallback} url={candidate_url}"
             )
-        result = {
+        result: ScanResult = {
+            "status": "error",
+            "reason": "",
             "device_id": device_id,
             "releases": [],
             "source_type": source_type,
@@ -418,7 +248,7 @@ def _process_device(
                     status="ok",
                     reason="fallback source used" if used_fallback else "",
                     releases=releases,
-                    fallback_reason=str(last_result.get("reason") or "") if used_fallback else "",
+                    fallback_reason=last_result["reason"] if last_result else "",
                 )
                 # For a new Sony version, try CSCS for the actual release date
                 # and download notes. Never replace a newer catalogue version.
@@ -441,125 +271,11 @@ def _process_device(
             allowed_empty_result = result
         last_result = result
 
+    assert last_result is not None  # The primary source is always attempted.
     final_result = undated_sony or allowed_empty_result or last_result
     if debug_enabled:
         print(f"{debug_prefix} final status={final_result.get('status')} reason={final_result.get('reason')}")
     return final_result
-
-
-def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: str) -> dict[str, Any]:
-    status = str(result.get("status") or "")
-    vendor = str(result.get("vendor") or "unknown")
-    healthy = status in {"ok", "ok_empty"}
-    health = {
-        "vendor": vendor,
-        "status": status,
-        "last_success_utc": run_now if healthy else str(prior.get("last_success_utc") or ""),
-        "consecutive_failures": 0 if healthy else int(prior.get("consecutive_failures", 0) or 0) + 1,
-        "last_error_type": "" if healthy else status,
-        "last_error_reason": "" if healthy else str(result.get("reason") or ""),
-    }
-    used_source = result.get("used_source")
-    if healthy and result.get("used_fallback") and vendor == "static" and isinstance(used_source, dict):
-        health.update(
-            status="manual_fallback",
-            last_success_utc=str(prior.get("last_success_utc") or ""),
-            manual_verified_utc=str(used_source.get("manual_verified_utc") or ""),
-            last_error_reason=str(result.get("fallback_reason") or ""),
-        )
-    return health
-
-
-def build_sync_status(results: list[dict[str, Any]], prior_sync_status: dict[str, Any] | None = None) -> dict[str, Any]:
-    issues = []
-    transient_issues = []
-    prior_streaks = prior_sync_status.get("issue_streaks", {}) if isinstance(prior_sync_status, dict) else {}
-    prior_device_health = prior_sync_status.get("device_health", {}) if isinstance(prior_sync_status, dict) else {}
-    prior_vendor_health = prior_sync_status.get("vendor_health", {}) if isinstance(prior_sync_status, dict) else {}
-    issue_streaks: dict[str, int] = {}
-    device_health: dict[str, dict[str, Any]] = {}
-    health_counts = {
-        "ok": 0,
-        "ok_empty": 0,
-        "no_entries": 0,
-        "error": 0,
-        "transient_error": 0,
-        "guardrail_rejected": 0,
-        "missing_source": 0,
-    }
-    by_vendor: dict[str, dict[str, Any]] = {}
-    run_now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-
-    for result in results:
-        status = str(result.get("status") or "")
-        vendor = str(result.get("vendor") or "unknown")
-        device_id = str(result.get("device_id") or "")
-        reason = str(result.get("reason") or "")
-
-        if status in health_counts:
-            health_counts[status] += 1
-
-        vendor_entry = by_vendor.setdefault(vendor, {"ok": 0, "issues": [], "transient_count": 0})
-        prev_device = prior_device_health.get(device_id, {}) if isinstance(prior_device_health, dict) else {}
-        device_health[device_id] = build_device_health(result, prev_device, run_now)
-        if status in {"ok", "ok_empty"}:
-            vendor_entry["ok"] += 1
-        elif status == "transient_error":
-            vendor_entry["transient_count"] += 1
-            transient_issues.append({"vendor": vendor, "device_id": device_id, "status": status, "reason": reason})
-        elif vendor != "static":
-            vendor_entry["issues"].append({"device_id": device_id, "status": status, "reason": reason})
-            streak_key = f"{vendor}:{device_id}"
-            prev_streak = prior_streaks.get(streak_key, 0)
-            try:
-                prev_streak_num = int(prev_streak)
-            except (TypeError, ValueError):
-                prev_streak_num = 0
-            streak_days = max(1, prev_streak_num + 1)
-            issue_streaks[streak_key] = streak_days
-            issues.append(
-                {
-                    "vendor": vendor,
-                    "device_id": device_id,
-                    "status": status,
-                    "reason": reason,
-                    "streak_days": streak_days,
-                }
-            )
-
-    vendor_health = {}
-    for vendor, entry in by_vendor.items():
-        if vendor == "static":
-            continue
-        prev_vendor = prior_vendor_health.get(vendor, {}) if isinstance(prior_vendor_health, dict) else {}
-        issue_count = len(entry["issues"])
-        transient_count = int(entry.get("transient_count", 0))
-        had_failure = issue_count > 0 or transient_count > 0
-        prev_vendor_failures = int(prev_vendor.get("consecutive_failures", 0) or 0)
-        vendor_health[vendor] = {
-            "status": "issue" if issue_count else ("transient_issue" if transient_count else "ok"),
-            "ok_count": entry["ok"],
-            "issues": entry["issues"],
-            "transient_count": transient_count,
-            "last_success_utc": str(prev_vendor.get("last_success_utc") or "") if had_failure else run_now,
-            "consecutive_failures": (prev_vendor_failures + 1) if had_failure else 0,
-            "last_error_type": (
-                entry["issues"][0]["status"] if issue_count else ("transient_error" if transient_count else "")
-            ),
-        }
-
-    max_issue_streak_days = max(issue_streaks.values(), default=0)
-
-    return {
-        "last_run_utc": run_now,
-        "health_counts": health_counts,
-        "vendor_health": vendor_health,
-        "device_health": device_health,
-        "issues": issues,
-        "transient_issues": transient_issues,
-        "issue_streaks": issue_streaks,
-        "max_issue_streak_days": max_issue_streak_days,
-    }
 
 
 def format_scan_summary(sync_status: dict, updated_devices: list[str], metrics: dict, device_names: dict) -> str:
@@ -629,7 +345,7 @@ def main() -> int:
 
         results = [future.result() for future in concurrent.futures.as_completed(futures)]
 
-    processed_results: list[dict[str, Any]] = []
+    processed_results: list[ScanResult] = []
     for result in sorted(results, key=lambda item: str(item.get("device_id", ""))):
         device_id = str(result["device_id"])
         status = str(result["status"])
@@ -686,7 +402,7 @@ def main() -> int:
         "Source health summary: "
         + ", ".join(
             f"{key}={counts.get(key, 0)}"
-            for key in ["ok", "ok_empty", "no_entries", "error", "transient_error", "guardrail_rejected", "missing_source"]
+            for key in counts
         )
     )
 
@@ -730,13 +446,6 @@ def main() -> int:
         return 2
 
     return 0
-
-
-# Backward-compatible exports used by tests.
-sync_bambu_wiki = bambu_source.sync_bambu_wiki
-sync_atomos_support = atomos_source.sync_atomos_support
-sync_apple_support = apple_source.sync_apple_support
-sync_tplink_downloads = tplink_source.sync_tplink_downloads
 
 
 if __name__ == "__main__":
