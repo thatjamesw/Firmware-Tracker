@@ -120,6 +120,7 @@
             "byd_release_notes",
             "merlin_releases",
             "epson_downloads",
+            "epson_japan_firmware",
             "final_cut_downloads",
             "resolve_downloads",
             "lightroom_downloads",
@@ -323,7 +324,7 @@
             "properties": {
               "type": {
                 "enum": ["playstation_support", "pihole_releases", "byd_release_notes", "merlin_releases",
-                         "final_cut_downloads", "resolve_downloads", "lightroom_downloads", "calibrite_downloads"]
+                         "epson_japan_firmware", "final_cut_downloads", "resolve_downloads", "lightroom_downloads", "calibrite_downloads"]
               }
             }
           },

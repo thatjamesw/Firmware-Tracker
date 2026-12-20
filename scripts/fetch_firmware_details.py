@@ -392,7 +392,7 @@ def _process_device(
                     reason=str(exc),
                 )
         else:
-            if releases and current and idx + 1 < len(attempts) and vendor in {"apple", "sony"}:
+            if releases and current and idx + 1 < len(attempts) and vendor in {"apple", "sony", "epson"}:
                 # A well-formed but stale catalogue should still try the support page.
                 accepted, reason = should_accept_release_update(current, releases, candidate)
                 if not accepted:

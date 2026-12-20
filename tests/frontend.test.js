@@ -145,3 +145,10 @@ test('coverage reflects device checks rather than the global scan timestamp', ()
   assert.equal(ctx.sourceCoverage([{deviceId:'healthy'}], now).warning, false);
   assert.equal(ctx.sourceCoverage(['healthy', 'recent', 'manual'].map(deviceId => ({deviceId})), now).warning, false);
 });
+
+test('ET-8550 firmware history orders the build year and month before the day', () => {
+  const ctx = app();
+  const releases = ['OP28P8', 'OP16Q4', 'OP04Q6', 'OP09QA'].map(version => ({version, active: true}));
+  assert.equal(ctx.getLatestActiveRelease(releases).version, 'OP09QA');
+  assert.equal(ctx.getLatestActiveRelease(releases.slice(0, 3)).version, 'OP04Q6');
+});

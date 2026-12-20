@@ -195,6 +195,9 @@ function escapeHtml(value) {
 
 function versionSortKey(version) {
   const clean = String(version || "").trim().replace(/^v/i, "");
+  // Keep the ET-8550 build order in sync with version_sort_key in sources/common.py.
+  const epson = clean.match(/^OP(\d{2})([A-Z])([1-9ABC])$/);
+  if (epson) return [[0, "op"], [0, epson[2].toLowerCase()], [1, parseInt(epson[3], 16)], [1, Number(epson[1])]];
   const parts = clean.match(/\d+|[A-Za-z]+/g) || [];
   return parts.map((part) => /^\d+$/.test(part) ? [1, Number(part)] : [0, part.toLowerCase()]);
 }
@@ -565,14 +568,17 @@ function renderTable() {
     const tr = document.createElement("tr");
     const unseen = uiState.unseen.has(row.deviceId);
     const freshness = sourceFreshness(row.deviceId);
-    const pageUrl = getDeviceDownloadPage(row.deviceId);
+    const evidence = row.latest?.evidence;
+    const japan = evidence?.type === "epson_japan_firmware" &&
+      /^https:\/\/www\.epson\.jp\/dl_soft\/readme\/\d+\.htm$/.test(evidence.source_url);
+    const pageUrl = japan ? evidence.source_url : getDeviceDownloadPage(row.deviceId);
     tr.classList.toggle("row-new", unseen);
     tr.innerHTML = `<td data-label="Category">${escapeHtml(row.category)}</td>
       <td data-label="Device"><span class="device-name">${escapeHtml(row.deviceName)}</span>${freshness.warning ? `<span class="source-warning" title="${escapeHtml(freshness.detail)}">${escapeHtml(freshness.label)}</span>` : ""}</td>
       <td data-label="Latest"><span class="latest-version">${escapeHtml(row.latest?.version || "—")}</span>${unseen ? ' <span class="badge new" title="New since last seen" aria-label="New since last seen">New</span>' : ""}</td>
       <td data-label="Released">${escapeHtml(row.latest?.released_time || "Unknown")}</td>
       <td data-label="Age">${escapeHtml(row.age == null ? "—" : formatAge(row.age))}</td>
-      <td data-label="Source">${pageUrl ? `<a class="release-link source-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Official source for ${escapeHtml(row.deviceName)}">Official <span aria-hidden="true">↗</span></a>` : "—"}</td>
+      <td data-label="Source">${pageUrl ? `<a class="release-link source-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Official source for ${escapeHtml(row.deviceName)}">${japan ? "Epson Japan" : "Official"} <span aria-hidden="true">↗</span></a>` : "—"}</td>
       <td data-label="Details"><button class="row-action" id="history-${escapeHtml(row.deviceId)}" aria-label="Release details for ${escapeHtml(row.deviceName)}">Details</button></td>`;
     tr.querySelector("button").addEventListener("click", () => renderModal(row.deviceId, row.deviceName, row.releases));
     tbody.appendChild(tr);

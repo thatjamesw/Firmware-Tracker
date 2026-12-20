@@ -17,13 +17,53 @@ def candidate(source, version, date, evidence, note):
     )
 
 
+EPSON_BUILD = r"OP\d{2}[A-Z][1-9ABC]"
+
+
+def sync_epson_japan(source, timeout):
+    """Use only the shared Mac package, never a generic Japanese model version."""
+    if source["url"] != "https://www.epson.jp/support/portal/download/ew-m973a3t.htm":
+        raise ValueError("Expected the Epson Japan EW-M973A3T catalogue")
+    page = parse_html(fetch_bytes(source["url"], timeout).decode())
+    section = page.select_one('[id^="ファームウェア_macOS_"]')
+    if not section:
+        return []
+    box = section.find_next_sibling("div")
+    if not box or not box.select_one(".cmn-download-box__title"):
+        return []
+    title = "最新ファームウェア・アップデーター"
+    if box.select_one(".cmn-download-box__title").get_text(strip=True) != title:
+        return []
+    link = box.select_one("a[href]")
+    if not link or not re.fullmatch(r"/dl_soft/readme/\d+\.htm", link["href"]):
+        return []
+    url = "https://www.epson.jp" + link["href"]
+    detail = parse_html(fetch_bytes(url, timeout).decode())
+    fields = {dt.get_text(strip=True): dd.get_text(strip=True)
+              for dt in detail.select("dl > dt") if (dd := dt.find_next_sibling("dd"))}
+    version = fields.get("Ver/Rev", "")
+    filename = f"FWCJ21TL_{version}.dmg"
+    if (fields.get("製品型番") != "EW-M973A3T" or fields.get("ソフトウェア名称") != title
+            or not re.fullmatch(EPSON_BUILD, version)
+            or not detail.select_one(f'a[href$="/{filename}"]')
+            or f"バージョン：{version}" not in box.stripped_strings):
+        return []
+    date = datetime.strptime(fields["公開日"], "%Y年%m月%d日").date().isoformat()
+    return resolve_release_candidates([make_release_candidate(
+        version=version, released_time=date, evidence_type=source["type"],
+        evidence_text=filename, source_url=url, confidence=0.9,
+        note="Epson Japan lists this shared firmware package for the EW-M973A3T. "
+             "The date is for Japan. Confirm ET-8550 availability on your printer or in Epson Software Updater.",
+    )], source)
+
+
 def sync_epson(source, timeout):
     page = parse_html(fetch_bytes(source["url"], timeout).decode())
     selected = page.select_one("#operating-system option[selected]")
     if not page.title or not selected or selected.get("value") != source["os"] or "ET-8550" not in page.title.get_text():
         return []
     component = source["kind"]
-    pattern = r"OP\d{2}[A-Z]{2}" if component == "Firmware Updater" else VERSION
+    pattern = EPSON_BUILD if component == "Firmware Updater" else VERSION
     releases = []
     for row in page.select(".support-resource"):
         title = row.select_one(".support-resource__title")

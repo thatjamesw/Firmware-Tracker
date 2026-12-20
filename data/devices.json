@@ -314,24 +314,9 @@
         "kind": "Firmware Updater",
         "os": "macOS Golden Gate 27",
         "fallback_source": {
-          "type": "static",
-          "page_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB",
-          "manual_verified_utc": "2026-12-20T09:59:00Z",
-          "release": {
-            "version": "OP09QA",
-            "released_time": "",
-            "release_note": {
-              "en": "Epson lists OP09QA for the ET-8550. Check the printer or Epson Software Updater for availability. The Firmware Recovery Tool is for recovery mode only."
-            },
-            "active": true,
-            "arb": null,
-            "evidence": {
-              "type": "epson_manual_verification",
-              "text": "ET-8550 Series Firmware Updater FWCJ21TL_OP09QA.dmg",
-              "source_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB"
-            },
-            "confidence": 0.85
-          }
+          "type": "epson_japan_firmware",
+          "url": "https://www.epson.jp/support/portal/download/ew-m973a3t.htm",
+          "requires_date": true
         }
       },
       "epson_et8550_driver": {
@@ -374,14 +359,14 @@
     "sync_status": {
       "last_run_utc": "2026-12-20T04:45:52Z",
       "health_counts": {
-        "ok": 32,
+        "ok": 33,
         "ok_empty": 1,
         "no_entries": 0,
         "error": 0,
         "transient_error": 0,
         "guardrail_rejected": 0,
         "missing_source": 0,
-        "manual_fallback": 2
+        "manual_fallback": 1
       },
       "vendor_health": {
         "apple": {
@@ -476,7 +461,7 @@
         },
         "epson": {
           "status": "ok",
-          "ok_count": 3,
+          "ok_count": 4,
           "issues": [],
           "transient_count": 0,
           "last_success_utc": "2026-12-20T10:00:55Z",
@@ -729,15 +714,6 @@
           "last_error_type": "",
           "last_error_reason": ""
         },
-        "epson_et8550_firmware": {
-          "vendor": "static",
-          "status": "manual_fallback",
-          "last_success_utc": "",
-          "consecutive_failures": 0,
-          "last_error_type": "",
-          "last_error_reason": "no firmware entries parsed",
-          "manual_verified_utc": "2026-12-20T09:59:00Z"
-        },
         "epson_et8550_driver": {
           "vendor": "epson",
           "status": "ok",
@@ -790,6 +766,14 @@
           "vendor": "calibrite",
           "status": "ok",
           "last_success_utc": "2026-12-20T10:00:55Z",
+          "consecutive_failures": 0,
+          "last_error_type": "",
+          "last_error_reason": ""
+        },
+        "epson_et8550_firmware": {
+          "vendor": "epson",
+          "status": "ok",
+          "last_success_utc": "2026-12-20T10:11:38Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -2297,18 +2281,18 @@
       "releases": [
         {
           "version": "OP09QA",
-          "released_time": "",
+          "released_time": "2026-11-11",
           "release_note": {
-            "en": "Epson lists OP09QA for the ET-8550. Check the printer or Epson Software Updater for availability. The Firmware Recovery Tool is for recovery mode only."
+            "en": "Epson Japan lists this shared firmware package for the EW-M973A3T. The date is for Japan. Confirm ET-8550 availability on your printer or in Epson Software Updater."
           },
           "arb": null,
           "active": true,
           "evidence": {
-            "type": "epson_manual_verification",
-            "text": "ET-8550 Series Firmware Updater FWCJ21TL_OP09QA.dmg",
-            "source_url": "https://download-center.epson.com/download/?device_id=ET-8550+Series&module_id=2a0731a9-41d2-4af8-9805-2552b6005325%3AOP09QA&os=MAC106-108&region=GB"
+            "type": "epson_japan_firmware",
+            "text": "FWCJ21TL_OP09QA.dmg",
+            "source_url": "https://www.epson.jp/dl_soft/readme/47299.htm"
           },
-          "confidence": 0.85
+          "confidence": 0.9
         }
       ]
     },

@@ -243,6 +243,10 @@ def version_sort_key(version: str) -> tuple:
     clean = str(version or "").strip().lstrip("Vv")
     if not clean:
         return ()
+    # Epson FWCJ21TL codes put the day before the year and month (OP16Q4 precedes OP04Q6).
+    epson = re.fullmatch(r"OP(\d{2})([A-Z])([1-9ABC])", clean)
+    if epson:
+        return ((0, "op"), (0, epson[2].lower()), (1, int(epson[3], 16)), (1, int(epson[1])))
     parts = re.findall(r"\d+|[A-Za-z]+", clean)
     out = []
     for part in parts:
