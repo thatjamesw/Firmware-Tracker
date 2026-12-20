@@ -19,71 +19,27 @@ concurrency:
 
 jobs:
   schedule-gate:
+    if: github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    timeout-minutes: 3
     permissions:
       actions: read
       contents: read
     outputs:
       run_now: ${{ steps.gate.outputs.run_now }}
     steps:
-      - name: Decide whether to run today
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check for a published scan today
         id: gate
-        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          WORKFLOW_FILE: update-and-deploy.yml
-        run: |
-          if [[ "$GITHUB_EVENT_NAME" != "schedule" ]]; then
-            echo "run_now=true" >> "$GITHUB_OUTPUT"
-            echo "Push or manual dispatch. Proceeding."
-            exit 0
-          fi
-
-          read -r start_utc end_utc < <(python3 - <<'PYTHON'
-          from datetime import datetime, time, timedelta, timezone
-          from zoneinfo import ZoneInfo
-          finland = ZoneInfo("Europe/Helsinki")
-          start = datetime.combine(datetime.now(finland).date(), time.min, finland)
-          print(*(d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") for d in (start, start + timedelta(days=1))))
-          PYTHON
-          )
-
-          main_sha="$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')"
-          last_scan_utc="$(gh api "repos/${GITHUB_REPOSITORY}/contents/data/devices.json?ref=${main_sha}" \
-            --jq '.content' | base64 --decode | jq -r '.sources.sync_status.last_run_utc // ""')"
-          published_runs="$(gh api \
-            "repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/runs?branch=main&event=push&status=success&per_page=50")"
-
-          published_sha="$(jq -r \
-            --arg last_scan_utc "$last_scan_utc" \
-            --arg start_utc "$start_utc" \
-            --arg end_utc "$end_utc" \
-            'if $last_scan_utc >= $start_utc and $last_scan_utc < $end_utc then
-               ([.workflow_runs[] | select(.created_at >= $last_scan_utc and .conclusion == "success")][0].head_sha // "")
-             else "" end' \
-            <<< "$published_runs")"
-
-          # Ignore commits that only touch paths outside the Pages push trigger.
-          if [[ -n "$published_sha" && "$published_sha" != "$main_sha" ]]; then
-            if ! gh api "repos/${GITHUB_REPOSITORY}/compare/${published_sha}...${main_sha}?per_page=1" | jq -e '
-              def deployment_path: test("^(docs/|data/|scripts/|requirements[.]txt$|[.]github/workflows/update-and-deploy[.]yml$)");
-              .status == "ahead" and (.files | type == "array" and length < 300 and
-                all(.[]; ([.filename, .previous_filename // ""] | any(deployment_path)) | not))
-            ' > /dev/null; then
-              published_sha=""
-            fi
-          fi
-
-          if [[ -n "$published_sha" ]]; then
-            echo "run_now=false" >> "$GITHUB_OUTPUT"
-            echo "Today's scan is merged and published. Skipping."
-          else
-            echo "run_now=true" >> "$GITHUB_OUTPUT"
-            echo "Today's scan has not been merged and published. Proceeding."
-          fi
+        run: python3 scripts/check_schedule.py
 
   build:
-    if: needs.schedule-gate.outputs.run_now == 'true'
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.schedule-gate.outputs.run_now == 'true') }}
     needs: schedule-gate
     runs-on: ubuntu-latest
     timeout-minutes: 20
