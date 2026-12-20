@@ -14,8 +14,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
 
     steps:
       - name: Checkout
@@ -49,23 +47,14 @@ jobs:
         if: steps.changes.outputs.health_only != 'true'
         run: python -m pip_audit -r requirements.txt -r requirements-ci.txt --progress-spinner=off
 
-      - name: Run unit tests
-        run: python -m unittest discover -s tests -p 'test_*.py' -v
-
-      - name: Validate build script output generation
-        run: python scripts/generate_index.py
-
       - name: Setup Node
         uses: actions/setup-node@v7.2.0
         with:
           node-version: '26'
           cache: npm
 
-      - name: Frontend behavior tests
-        run: node --test tests/frontend.test.js
-
-      - name: Frontend smoke test
-        run: python scripts/smoke_test_frontend.py
+      - name: Validate data, build site and run tests
+        run: bash scripts/check_site.sh --tests
 
       - name: Install browser test dependencies
         if: steps.changes.outputs.health_only != 'true'
