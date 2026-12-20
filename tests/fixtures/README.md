@@ -16,3 +16,6 @@ Other HTML fixtures are small representative vendor extracts used by parser test
 `browser-devices.json` is a fixed subset for browser interaction tests. It is
 intentionally independent of the live device list so management PRs can remove
 or rename devices without invalidating UI tests.
+
+`parser-sources.json` contains independent vendor configurations for offline
+parser tests. Editing the tracked devices should not change these examples.
