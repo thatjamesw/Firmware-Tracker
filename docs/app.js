@@ -708,9 +708,9 @@ function initSourceFreshness() {
   const checked = TRACKER_CONFIG.source_sync_status?.last_run_utc;
   const local = formatUtcAsLocalDateTime(checked);
   const overdue = !local || Date.now() - Date.parse(checked) > STALE_AFTER_MS;
-  meta.textContent = local ? `Sources checked ${local}${overdue ? " · Check overdue" : ""}` : "Sources have not been checked yet";
+  meta.textContent = local ? `${local}${overdue ? " · Check overdue" : ""}` : "No scan recorded";
   meta.classList.toggle("source-warning", overdue);
-  document.getElementById("firmware-status-coverage").title = meta.textContent;
+  document.getElementById("firmware-status-coverage").title = local ? `Last scan · ${meta.textContent}` : meta.textContent;
   document.getElementById("firmware-status-title").title = "New since last seen in this browser. Installed versions are not tracked.";
 }
 
