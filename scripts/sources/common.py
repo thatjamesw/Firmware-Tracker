@@ -162,6 +162,15 @@ def _download(url: str, timeout: int) -> bytes:
     raise RuntimeError(f"Failed to fetch URL: {url}")
 
 
+def cached_response(url: str) -> bytes | None:
+    """Read an already completed download without waiting, retrying or doing I/O."""
+    with _FETCH_LOCK:
+        future = _FETCH_CACHE.get(urllib.parse.urldefrag(url)[0])
+    if future is None or not future.done() or future.exception() is not None:
+        return None
+    return future.result()
+
+
 def fetch_bytes(url: str, timeout: int) -> bytes:
     # Fragments are browser-only and must not cause duplicate downloads.
     url = urllib.parse.urldefrag(url)[0]

@@ -19,6 +19,7 @@ from typing import Any
 
 from jsonschema import ValidationError, validate as jsonschema_validate
 
+from discovery import review_scan
 from sources import SOURCE_VENDOR, SYNC_HANDLERS
 from sources import apple as apple_source
 from sources import atomos as atomos_source
@@ -352,7 +353,13 @@ def _process_device(
     last_result: dict[str, Any] = {}
     allowed_empty_result: dict[str, Any] | None = None
     undated_sony: dict[str, Any] | None = None
+    previous_attempts = []
     for idx, candidate in enumerate(attempts):
+        if last_result:
+            previous_attempts.append({
+                "status": last_result["status"],
+                "reason": " ".join(last_result["reason"].split())[:200],
+            })
         source_type = str(candidate.get("type") or "")
         vendor = SOURCE_VENDOR.get(source_type, "unknown")
         used_fallback = idx > 0
@@ -373,6 +380,7 @@ def _process_device(
             "used_fallback": used_fallback,
             "used_source": candidate,
             "used_source_index": idx,
+            "previous_attempts": previous_attempts.copy(),
         }
         try:
             releases = sync_device(device_name, candidate_for_run, timeout)
@@ -421,6 +429,7 @@ def _process_device(
                     prior = get_latest_active_release(current or [])
                     if not prior or prior["version"] != releases[0]["version"] or not prior.get("released_time"):
                         undated_sony = result
+                        last_result = result
                         continue
                 return result
             result.update(
@@ -562,6 +571,11 @@ def format_scan_summary(sync_status: dict, updated_devices: list[str], metrics: 
         "Source health: " + ", ".join(f"{key}={value}" for key, value in counts.items()),
         "",
     ]
+    if metrics.get("discovery"):
+        lines.append("Discovery (advisory)")
+        for device_id, messages in metrics["discovery"].items():
+            lines.append(f"{device_names.get(device_id, device_id)}: " + "; ".join(messages))
+        lines.append("")
     for device_id, health in sync_status["device_health"].items():
         label = health["status"].replace("_", " ")
         if device_id in updated_devices:
@@ -650,7 +664,12 @@ def main() -> int:
 
     prior_sync_status = sources_block.get("sync_status")
     sync_status = build_sync_status(processed_results, prior_sync_status if isinstance(prior_sync_status, dict) else None)
+    review_started = time.monotonic()
+    discovery = review_scan(processed_results, sync_status, prior_sync_status or {}, tracked)
+    review_seconds = round(time.monotonic() - review_started, 3)
     sources_block["sync_status"] = sync_status
+    for device_id, messages in discovery.items():
+        print(f"Discovery [{device_id}]: " + "; ".join(messages))
 
     if updated_devices:
         print("Updated devices:", ", ".join(updated_devices))
@@ -694,6 +713,8 @@ def main() -> int:
     metrics = {
         "elapsed_seconds": round(time.monotonic() - scan_started, 3),
         "fetch": fetch_metrics(),
+        "discovery": discovery,
+        "discovery_seconds": review_seconds,
         "devices": {r["device_id"]: r.get("timing", {}) for r in processed_results},
     }
     print("Scan metrics: " + json.dumps({"elapsed_seconds": metrics["elapsed_seconds"], **metrics["fetch"]}))
