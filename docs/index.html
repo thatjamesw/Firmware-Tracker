@@ -14,9 +14,28 @@
   <header class="masthead" aria-label="Tracker overview">
     <div class="masthead-inner">
       <h1>Firmware Tracker</h1>
-      <svg class="tracker-traces" viewBox="0 0 540 96" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
-        <path d="M0 24h115l24 24h97l36-36h268M0 36h105l24 24h124l36-36h112l18 18h121M0 72h95l42 42M0 84h75l30 30M155 72h112l36-36h66l32 32h139M306 84h64l12 12M311 48h45l32 32h152"/>
-        <path class="trace-pulse" d="M0 36h105l24 24h124l36-36h112l18 18h121"/>
+      <svg class="header-signal" viewBox="0 0 640 96" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="signal-ink">
+            <stop stop-color="#7599ed"/>
+            <stop offset=".42" stop-color="#a79afa"/>
+            <stop offset=".6" stop-color="#ffa18d"/>
+            <stop offset="1" stop-color="#ff7960"/>
+          </linearGradient>
+          <path id="signal-strand" d="M-100 56C70 56 96 32 177 48S270 112 363 52S478 56 600 56H660"/>
+          <g id="signal-bundle">
+            <use href="#signal-strand"/>
+            <use href="#signal-strand" x="7" y="-1"/>
+            <use href="#signal-strand" x="14" y="-2"/>
+            <use href="#signal-strand" x="21" y="-3"/>
+          </g>
+        </defs>
+        <g stroke="url(#signal-ink)" stroke-width=".8">
+          <use href="#signal-bundle" opacity=".8"/>
+          <use href="#signal-bundle" x="28" y="-4" opacity=".65"/>
+          <use href="#signal-bundle" x="56" y="-8" opacity=".5"/>
+          <use href="#signal-bundle" x="84" y="-12" opacity=".35"/>
+        </g>
       </svg>
       <div class="scan-summary">
         <span>Last scan</span>
