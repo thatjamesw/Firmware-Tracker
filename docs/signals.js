@@ -109,25 +109,25 @@ function variations(openings, endings) {
 const SIGNAL_SETS = [
   ORIGINAL_SIGNALS,
   variations([
-    "The missing hex key", "The last M3 screw", "The spare lens cap", "The short USB cable",
-    "The tiny spring", "The SD card adapter", "The 10 mm socket", "The good pencil",
-    "The camera’s rubber eyecup", "The little plastic clip"
+    "The spare USB cable", "The card reader", "The lens cap", "The little hex key",
+    "The charging cable", "The SD card adapter", "The spare battery", "The good pencil",
+    "The tape measure", "The small screwdriver"
   ], [
-    "has entered witness protection.", "is somewhere inside the word ‘somewhere’.",
-    "has a lovely new home under the fridge.", "will turn up when the replacement ships.",
-    "has left the workshop to pursue a solo career.", "was last seen travelling at speed.",
-    "is now part of the carpet.", "has outsmarted a fully grown adult.",
-    "is hiding in the box marked ‘misc’.", "will be found by a bare foot."
+    "usually turns up in the first place you looked.", "might still be in yesterday’s bag.",
+    "is easier to find with a bit of bright tape on it.", "will turn up when the replacement ships.",
+    "was right here a minute ago.", "probably deserves a spot of its own.",
+    "is often closer than you think.", "might be under that pile of papers.",
+    "has a regular spot in the top drawer. In theory.", "is worth keeping within reach."
   ]),
   variations([
-    "Photograph a door handle", "Shoot a portrait of your coffee mug", "Photograph a staircase",
-    "Frame a single leaf", "Photograph a familiar street", "Shoot a close-up of a tool",
-    "Photograph your favourite chair", "Frame a bicycle", "Photograph a window", "Shoot a still life"
+    "Try a photo of your street", "Take a picture of the view from your window", "Photograph a staircase",
+    "Take a photo of a tree", "Photograph a familiar corner", "Take a picture of your workbench",
+    "Photograph a favourite spot", "Take a photo of a building you like", "Photograph a doorway", "Try a landscape"
   ], [
-    "as if it’s an album cover.", "from floor level.", "using only reflected light.",
-    "with the subject right at the edge.", "in black and white.", "through a gap.",
-    "as if it’s evidence.", "in the last light of the day.", "like a scene from a spy film.",
-    "and leave half the frame empty."
+    "in the early morning.", "from a lower angle.", "in soft light.",
+    "with a little more space around the subject.", "in black and white.", "from a different angle.",
+    "with the camera you have handy.", "in the last light of the day.", "on a cloudy day.",
+    "and try a tighter crop."
   ]),
   variations([
     "Grind a touch finer.", "Grind a touch coarser.", "Try a little less water.",
@@ -137,41 +137,41 @@ const SIGNAL_SETS = [
   ], [
     "Does the sweetness change?", "Taste it again as it cools.", "Would you do it again?",
     "See how long the finish lasts.", "Keep everything else the same.", "What happens to the texture?",
-    "Compare it with yesterday’s cup.", "Give the first sip a name.", "Can you still taste it a minute later?",
-    "Note the result on the bag."
+    "Compare it with yesterday’s cup.", "Do you prefer it this way?", "Is the difference noticeable?",
+    "If you like it, jot down the recipe."
   ]),
   variations([
-    "The grinder", "The kettle", "The coffee scale", "The filter paper", "The dripper",
-    "The trusty coffee scoop", "The bag of beans", "The hand grinder", "The favourite mug",
-    "The last coffee bean"
+    "The grinder is quiet again.", "The coffee’s had a minute to cool.", "The coffee’s ready.",
+    "The first cup is poured.", "The last drop just went through the filter.",
+    "The kitchen smells of fresh coffee.", "There’s enough coffee for two.",
+    "The mugs are full.", "The coffee’s just the right temperature.", "There’s a fresh pot on."
   ], [
-    "has requested a quieter morning.", "knows exactly how late you are.",
-    "has strong opinions about your water.", "has heard ‘one more click’ before.",
-    "is still waiting for those notes of peach.", "thinks 0.1 grams is a big deal.",
-    "has seen the spreadsheet.", "would like a word about the new espresso machine.",
-    "remembers when this was just a drink.", "is taking the blind tasting very seriously."
+    "The inbox can wait.", "Time for a few minutes away from the screen.",
+    "That’s a good start.", "Enjoy the first sip.", "No need to rush this bit.",
+    "The best seat might be by the window.", "The release notes will still be there later.",
+    "A quiet moment well earned.", "Good time to put a record on.", "How’s the coffee today?"
   ]),
   variations([
-    "Human firmware v2.1", "Weekend beta", "Monday morning patch", "Creative mode v3",
-    "Workshop OS", "Brain update v1.1", "Photographer edition", "Afternoon hotfix",
-    "Home office build", "Early access adulthood"
+    "A faster startup", "A quieter fan", "A clearer menu", "A more reliable connection",
+    "A shorter charging time", "A better battery indicator", "A quicker search",
+    "A smoother scroll", "A more responsive shutter", "A simpler setup"
   ], [
-    "now supports naps.", "adds undo for awkward waves.", "still requires snacks.",
-    "fixes a bug where five minutes took two hours.", "now remembers why you came upstairs.",
-    "adds a progress bar for finding your keys.", "now saves ideas before you fall asleep.",
-    "ships with one extra hour of daylight.", "adds autofocus for unfinished projects.",
-    "still misidentifies chairs as laundry baskets."
+    "is the kind of update you notice.", "might only get one line in the release notes.",
+    "makes a good device a little better.", "is a small change that adds up.",
+    "is worth a restart.", "would be a welcome surprise.",
+    "rarely makes the headlines.", "is easy to take for granted.",
+    "can make an old device feel new again.", "would make a nice change from ‘minor bug fixes’."
   ]),
   variations([
-    "Sketch a tiny robot", "Design a gadget for a cat", "Draw a map of your desk",
-    "Invent a new camera button", "Sketch a better cable holder", "Design a pocket-sized lamp",
-    "Draw a coffee machine for the moon", "Sketch a case for your favourite tool",
-    "Design a one-handed remote", "Draw a logo for your workshop"
+    "A few minutes with a camera", "A walk around the block", "A break from the screen",
+    "A little time in the workshop", "A look through old photos", "A quiet cup of tea",
+    "A change of scenery", "A chat with a friend", "A bit of fresh air", "A favourite album"
   ], [
-    "in sixty seconds.", "using only straight lines.", "on the back of a receipt.",
-    "as if it’s 1978.", "with your other hand.", "without lifting your pen.",
-    "in three different sizes.", "using only circles and squares.", "in the margins of a notebook.",
-    "as if you’re pitching it to a six-year-old."
+    "might be just what you need.", "can help when you’re stuck.",
+    "sounds like a good way to spend a break.", "can put a problem in perspective.",
+    "might give you a new idea.", "makes a nice change from checking for updates.",
+    "can turn a slow afternoon around.", "is worth making time for.",
+    "can help you come back with fresh eyes.", "might be a good way to end the day."
   ])
 ];
 
