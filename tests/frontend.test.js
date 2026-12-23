@@ -163,8 +163,10 @@ test('daily signals rotate through unique messages with two coffee themes per we
   assert.equal(new Set(signals).size, 700);
   const week = Array.from({length: 7}, (_, day) =>
     signals[ctx.dailySignalIndex(new Date(2026, 11, 20 + day))]);
-  assert.ok(week.some(message => /^(Grind|Brew|Try|Use) /.test(message)));
-  assert.ok(week.some(message => /^The (grinder|kettle|coffee scale|filter paper|dripper|trusty coffee scoop|bag of beans|hand grinder|favourite mug|last coffee bean) /.test(message)));
+  const [brewing, coffeeBreak] = vm.runInContext('SIGNAL_SETS.slice(3, 5)', ctx);
+  for (const theme of [brewing, coffeeBreak]) {
+    assert.equal(week.filter(message => theme.includes(message)).length, 1);
+  }
 });
 
 test('age stays in months until the first full year', () => {
