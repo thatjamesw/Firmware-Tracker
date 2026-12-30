@@ -1,4 +1,4 @@
-import {compareReleasesDesc, getLatestActiveRelease} from "./domain/releases.js";
+import {compareReleasesDesc} from "./domain/releases.js";
 import {
   STALE_AFTER_MS, compareRows, filteredRows, formatAge, formatUtcAsLocalDateTime,
   getAllRows, getDeviceDownloadPage, getDeviceNameById, getSourceIssueSignature,
