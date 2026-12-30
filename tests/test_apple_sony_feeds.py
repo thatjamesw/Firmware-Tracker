@@ -90,8 +90,7 @@ class FeedTests(unittest.TestCase):
 
     def test_airpods_confirmation_accepts_a_list_of_fallbacks(self):
         source = self.sources["airpods_pro_3"]
-        article = source.pop("fallback_source")
-        source["fallback_sources"] = [article]
+        article = source["fallback_sources"][0]
         data = json.dumps([{"deviceMap": ["AirPodsPro1,3-left", "AirPodsPro1,3-right"],
                             "released": "2026-11-10", "build": "9B47"}]).encode()
         with patch.object(apple, "fetch_bytes", side_effect=[data, b"AirPods Pro 3: 9B47"]) as fetch:

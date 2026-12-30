@@ -44,13 +44,6 @@ class ScanResult(TypedDict):
     timing: NotRequired[dict[str, float]]
 
 
-def fallback_sources(source: dict) -> list[dict]:
-    """Read either supported configuration form in priority order."""
-    if "fallback_source" in source:
-        return [source["fallback_source"]]
-    return source.get("fallback_sources", [])
-
-
 def list_tracked_devices(payload: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     for category in payload.get("categories", {}).values():

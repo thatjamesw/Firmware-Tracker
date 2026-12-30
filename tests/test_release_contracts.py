@@ -308,7 +308,7 @@ class ReleaseContractTests(unittest.TestCase):
                     [release() | {'evidence': {}}],
                     [release() | {'evidence': {'type': 'listing', 'text': '', 'source_url': 'file:///tmp/test'}}]]
         fallback = {'type': 'static', 'release': release()}
-        source = {'type': 'dji_downloads', 'requires_date': True, 'fallback_source': fallback}
+        source = {'type': 'dji_downloads', 'requires_date': True, 'fallback_sources': [fallback]}
         for invalid in invalids:
             before = copy.deepcopy(invalid)
             with self.subTest(invalid=invalid), patch.object(fallback_policy, 'sync_device', side_effect=[invalid, [release()]]):

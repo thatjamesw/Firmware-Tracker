@@ -34,12 +34,14 @@
         "lang": "en",
         "area": "us",
         "url": "https://alphauniverse.com/firmware/",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "ILCE-1M2",
-          "lang": "en",
-          "area": "us"
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "ILCE-1M2",
+            "lang": "en",
+            "area": "us"
+          }
+        ]
       },
       "sony_2470gm2": {
         "type": "sony_cscs",
@@ -48,12 +50,14 @@
         "lang": "en",
         "area": "us",
         "url": "https://alphauniverse.com/firmware/",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "SEL2470GM2",
-          "lang": "en",
-          "area": "us"
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "SEL2470GM2",
+            "lang": "en",
+            "area": "us"
+          }
+        ]
       },
       "sony_1635gm2": {
         "type": "sony_cscs",
@@ -62,13 +66,15 @@
         "lang": "en",
         "area": "us",
         "url": "https://alphauniverse.com/firmware/",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "SEL1635GM2",
-          "lang": "en",
-          "area": "us",
-          "allow_empty": true
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "SEL1635GM2",
+            "lang": "en",
+            "area": "us",
+            "allow_empty": true
+          }
+        ]
       },
       "sony_70200gm2": {
         "type": "sony_cscs",
@@ -77,12 +83,14 @@
         "lang": "en",
         "area": "us",
         "url": "https://alphauniverse.com/firmware/",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "SEL70200GM2",
-          "lang": "en",
-          "area": "us"
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "SEL70200GM2",
+            "lang": "en",
+            "area": "us"
+          }
+        ]
       },
       "sony_24f14gm": {
         "type": "sony_cscs",
@@ -91,12 +99,14 @@
         "lang": "en",
         "area": "us",
         "url": "https://alphauniverse.com/firmware/",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "SEL24F14GM",
-          "lang": "en",
-          "area": "us"
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "SEL24F14GM",
+            "lang": "en",
+            "area": "us"
+          }
+        ]
       },
       "godox_ad400proii": {
         "type": "godox_listing",
@@ -134,26 +144,28 @@
         "page_url": "https://www.atomos.com/product-support/?parent=ninja&product=ninjav",
         "url": "https://www.atomos.com/product-support/",
         "model": "Ninja V",
-        "fallback_source": {
-          "type": "static",
-          "page_url": "https://www.atomos.com/product-support/",
-          "manual_verified_utc": "2026-09-28T10:16:00Z",
-          "release": {
-            "version": "11.19.00",
-            "released_time": "2026-09-11",
-            "release_note": {
-              "en": "Official Atomos Ninja V firmware listing; release notes dated September 11, 2026: https://www.atomos.com/wp-content/uploads/2026/09/AtomOS_11.9.00_Release_Notes.html"
-            },
-            "arb": null,
-            "active": true,
-            "evidence": {
-              "type": "atomos_manual_verification",
-              "text": "Ninja V Current Firmware AtomOS 11.19.00",
-              "source_url": "https://www.atomos.com/product-support/"
-            },
-            "confidence": 0.82
+        "fallback_sources": [
+          {
+            "type": "static",
+            "page_url": "https://www.atomos.com/product-support/",
+            "manual_verified_utc": "2026-09-28T10:16:00Z",
+            "release": {
+              "version": "11.19.00",
+              "released_time": "2026-09-11",
+              "release_note": {
+                "en": "Official Atomos Ninja V firmware listing; release notes dated September 11, 2026: https://www.atomos.com/wp-content/uploads/2026/09/AtomOS_11.9.00_Release_Notes.html"
+              },
+              "arb": null,
+              "active": true,
+              "evidence": {
+                "type": "atomos_manual_verification",
+                "text": "Ninja V Current Firmware AtomOS 11.19.00",
+                "source_url": "https://www.atomos.com/product-support/"
+              },
+              "confidence": 0.82
+            }
           }
-        }
+        ]
       },
       "bambu_p1s": {
         "type": "bambu_wiki",
@@ -228,12 +240,14 @@
         "model": "AirPods Pro 3",
         "page_url": "https://support.apple.com/106340",
         "url": "https://api.appledb.dev/ios/Bluetooth%20Headset%20Firmware/main.json",
-        "fallback_source": {
-          "type": "apple_support",
-          "kind": "airpods",
-          "model": "AirPods Pro 3",
-          "url": "https://support.apple.com/106340"
-        }
+        "fallback_sources": [
+          {
+            "type": "apple_support",
+            "kind": "airpods",
+            "model": "AirPods Pro 3",
+            "url": "https://support.apple.com/106340"
+          }
+        ]
       },
       "osmo_pocket_4p": {
         "type": "dji_downloads",
@@ -248,12 +262,14 @@
         "mdl": "SEL50F12GM",
         "lang": "en",
         "area": "us",
-        "fallback_source": {
-          "type": "sony_cscs",
-          "mdl": "SEL50F12GM",
-          "lang": "en",
-          "area": "us"
-        }
+        "fallback_sources": [
+          {
+            "type": "sony_cscs",
+            "mdl": "SEL50F12GM",
+            "lang": "en",
+            "area": "us"
+          }
+        ]
       },
       "homepod_mini_2": {
         "type": "apple_support",
@@ -261,11 +277,13 @@
         "url": "https://gdmf.apple.com/v2/pmv",
         "kind": "homepod",
         "device_identifier": "AudioAccessory11,1",
-        "fallback_source": {
-          "type": "apple_support",
-          "url": "https://support.apple.com/en-us/108045",
-          "kind": "homepod"
-        }
+        "fallback_sources": [
+          {
+            "type": "apple_support",
+            "url": "https://support.apple.com/en-us/108045",
+            "kind": "homepod"
+          }
+        ]
       },
       "playstation_5": {
         "type": "playstation_support",
@@ -313,11 +331,13 @@
         "url": "https://www.epson.eu/en_EU/support/sc/epson-ecotank-et-8550/s/s1864?selected-os=macOS+Golden+Gate+27",
         "kind": "Firmware Updater",
         "os": "macOS Golden Gate 27",
-        "fallback_source": {
-          "type": "epson_japan_firmware",
-          "url": "https://www.epson.jp/support/portal/download/ew-m973a3t.htm",
-          "requires_date": true
-        }
+        "fallback_sources": [
+          {
+            "type": "epson_japan_firmware",
+            "url": "https://www.epson.jp/support/portal/download/ew-m973a3t.htm",
+            "requires_date": true
+          }
+        ]
       },
       "epson_et8550_driver": {
         "type": "epson_downloads",

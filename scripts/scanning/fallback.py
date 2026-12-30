@@ -7,7 +7,7 @@ from domain.releases import (
     compare_versions, get_latest_active_release, normalize_releases,
     should_accept_release_update, validate_releases,
 )
-from infrastructure.http import is_transient_network_error, is_http_404_error
+from infrastructure.http import is_transient_network_error
 from sources.registry import ADAPTERS
 from sources.common import ListingAbsent
 
@@ -46,16 +46,14 @@ def try_source(device_id: str, device_name: str, source: dict, timeout: int,
         # An adapter failure must leave the other sources available.
         if debug:
             print(f"{prefix} attempt failed: {exc}")
-        if not (source.get("treat_404_as_empty") and is_http_404_error(exc)):
-            result.update(status="transient_error" if is_transient_network_error(exc) else "error",
-                          reason=str(exc))
-            return result
-        result["reason"] = "404 treated as empty result by source policy"
+        result.update(status="transient_error" if is_transient_network_error(exc) else "error",
+                      reason=str(exc))
+        return result
 
     if not result["releases"]:
         allowed = source.get("allow_empty")
         reason = "no firmware entries published yet" if allowed else "no firmware entries parsed"
-        result.update(status="ok_empty" if allowed else "no_entries", reason=result["reason"] or reason)
+        result.update(status="ok_empty" if allowed else "no_entries", reason=reason)
     elif debug:
         latest = result["releases"][0]
         print(f"{prefix} parsed releases={len(releases)} latest={latest['version']}@{latest['released_time']}")

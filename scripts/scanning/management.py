@@ -6,7 +6,7 @@ from urllib.parse import parse_qs, urlparse
 
 from domain.decisions import Action, decide_release
 from domain.health import HEALTHY, update_health
-from domain.models import fallback_sources, list_tracked_devices
+from domain.models import list_tracked_devices
 from infrastructure.validation import validate_data
 from scanning.scanner import process_device
 from sources.registry import ADAPTERS, infer_type, validate_source
@@ -43,13 +43,12 @@ def update_vendor_fields(source: dict, form: dict, name: str, url: str) -> None:
         source["mdl"] = model or source.get("mdl") or query_model
         source.setdefault("lang", "en")
         source.setdefault("area", "us")
-        for backup in fallback_sources(source):
+        for backup in source.get("fallback_sources", []):
             if backup["type"] == kind:
                 backup["mdl"] = source["mdl"]
     elif kind == "epson_downloads":
         if variant and variant != source.get("kind"):
             # Firmware and driver checks must not inherit each other's backups.
-            source.pop("fallback_source", None)
             source.pop("fallback_sources", None)
         source["kind"] = variant or source.get("kind", "")
         source["os"] = parse_qs(urlparse(url).query).get("selected-os", [""])[0]
@@ -60,7 +59,7 @@ def update_vendor_fields(source: dict, form: dict, name: str, url: str) -> None:
         source["kind"] = variant.lower() or source.get("kind") or default
         if source["kind"] == "airpods":
             source["model"] = model or source.get("model") or name
-        for backup in fallback_sources(source):
+        for backup in source.get("fallback_sources", []):
             if backup["type"] == kind:
                 backup["kind"] = source["kind"]
                 if source["kind"] == "airpods":
@@ -93,7 +92,6 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
             source["url"] = url
         # A new URL replaces the old feed, including its old fallback routes.
         source.pop("fallback_sources", None)
-        source.pop("fallback_source", None)
     if kind == "static":
         update_manual_release(source, form)
     else:

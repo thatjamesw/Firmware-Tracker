@@ -12,7 +12,7 @@ from domain.releases import compare_versions
 
 def source_id(source):
     # Editing or reordering backups must not transfer failure history.
-    config = {k: v for k, v in source.items() if k not in ("fallback_source", "fallback_sources")}
+    config = {k: v for k, v in source.items() if k != "fallback_sources"}
     return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
 
 

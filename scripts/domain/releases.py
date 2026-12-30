@@ -286,7 +286,7 @@ def release_identity(release: dict[str, Any]) -> str:
     return str(release.get("version") or "").strip().lower()
 
 
-def merge_release_metadata(
+def _merge_normalized_releases(
     current_releases: list[dict[str, Any]],
     new_releases: list[dict[str, Any]],
     source: dict[str, Any] | None = None,
@@ -297,8 +297,6 @@ def merge_release_metadata(
         and str(source.get("type") or "") == "apple_support"
         and str(source.get("kind") or "") == "airpods"
     )
-    current_releases = normalize_releases(current_releases)
-    new_releases = normalize_releases(new_releases)
     incoming_latest = get_latest_active_release(new_releases)
     current_by_version = {
         release_identity(rel): rel
@@ -359,4 +357,4 @@ def prepare_release_update(
     current = normalize_releases(current)
     incoming = normalize_releases(incoming)
     accepted, reason = should_accept_release_update(current, incoming, source)
-    return accepted, reason, merge_release_metadata(current, incoming, source) if accepted else original
+    return accepted, reason, _merge_normalized_releases(current, incoming, source) if accepted else original

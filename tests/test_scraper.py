@@ -208,16 +208,16 @@ class RobustParserTests(unittest.TestCase):
         for allow_empty in (False, True):
             with self.subTest(allow_empty=allow_empty):
                 fallback = {'type': 'dji_downloads', 'url': 'https://example.com/fallback',
-                            'treat_404_as_empty': True, 'allow_empty': allow_empty}
-                source = {'type': 'dji_downloads', 'url': 'https://example.com/primary', 'fallback_source': fallback}
+                            'allow_empty': allow_empty}
+                source = {'type': 'dji_downloads', 'url': 'https://example.com/primary', 'fallback_sources': [fallback]}
                 error = urllib.error.HTTPError(fallback['url'], 404, 'Not Found', {}, None)
                 self.addCleanup(error.close)
                 with patch.object(fallback_policy, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
                     result = scanner.process_device('camera', 'Camera', source, 5)
                 self.assertEqual(sync.call_count, 2)
-                self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
+                self.assertEqual(result['status'], 'error')
                 self.assertEqual(result['releases'], [])
-                self.assertEqual(result['reason'], '404 treated as empty result by source policy')
+                self.assertIn('404', result['reason'])
                 self.assertIs(result['used_source'], fallback)
                 self.assertEqual(result['used_source_index'], 1)
 
@@ -300,11 +300,11 @@ class RobustParserTests(unittest.TestCase):
     def test_atomos_403_uses_verified_manual_fallback_without_claiming_a_live_check(self):
         source = {
             'type': 'atomos_support', 'url': 'https://www.atomos.com/product-support/', 'model': 'Ninja V',
-            'fallback_source': {
+            'fallback_sources': [{
                 'type': 'static', 'manual_verified_utc': '2026-09-28T10:16:00Z',
                 'release': {'version': '11.19.00', 'released_time': '2026-09-11',
                             'release_note': {'en': 'Official Atomos release notes.'}, 'active': True},
-            },
+            }],
         }
         error = urllib.error.HTTPError(source['url'], 403, 'Forbidden', {}, None)
         self.addCleanup(error.close)
