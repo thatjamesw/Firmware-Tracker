@@ -6,6 +6,7 @@ from email.utils import parsedate_to_datetime
 from xml.etree import ElementTree
 from typing import Any
 
+from infrastructure.http import parse_once
 from .common import html_to_text, parse_human_date_to_iso, parse_html
 from infrastructure.http import APPLE_CATALOGUE, cached_response, fetch_bytes
 from domain.releases import compare_versions, make_release_candidate, resolve_release_candidates
@@ -84,7 +85,7 @@ def lookup_candidates(data: bytes, source: dict[str, Any]) -> list[dict[str, Any
     # Apple's iOS bucket also includes iPads, watches, Apple TVs and HomePods.
     bucket = "macOS" if kind == "macos" else "iOS"
     candidates = []
-    for asset in json.loads(data)["PublicAssetSets"][bucket]:
+    for asset in parse_once(json.loads, data)["PublicAssetSets"][bucket]:
         devices = asset.get("SupportedDevices", [])
         if kind == "homepod":
             if not source.get("device_identifier") or source["device_identifier"] not in devices:
@@ -113,7 +114,7 @@ def rss_candidates(data: bytes, kind: str) -> list[dict[str, Any]]:
     # Match the entire stable title to exclude beta, RC and other platforms.
     pattern = re.compile(rf"{kind} ([0-9]+(?:\.[0-9]+){{1,2}}) \([0-9]+[A-Z][0-9]+\)", re.I)
     candidates = []
-    for item in ElementTree.fromstring(data).findall("./channel/item"):
+    for item in parse_once(ElementTree.fromstring, data).findall("./channel/item"):
         title = item.findtext("title", "").strip()
         match = pattern.fullmatch(title)
         if not match:

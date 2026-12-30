@@ -38,6 +38,8 @@ class ScanClient:
         self.retry_backoff = max(0.1, float(retry_backoff))
         self.lock = threading.Lock()
         self.cache: dict[str, Future[bytes]] = {}
+        self.parsed = {}
+        self.parse_lock = threading.Lock()
         self.host_slots: dict[str, threading.BoundedSemaphore] = {}
         self.metrics: dict[str, float] = {}
         self.local = threading.local()
@@ -216,6 +218,17 @@ def current_client() -> ScanClient:
 
 def fetch_bytes(url: str, timeout: int) -> bytes:
     return current_client().fetch_bytes(url, timeout)
+
+
+def parse_once(parser, data: bytes):
+    """Share read-only catalogues across this scan. Parsers must be pure and never fetch."""
+    client = current_client()
+    key = (parser, data)
+    # Use a separate lock so decoding cannot block downloads or HTTP metrics.
+    with client.parse_lock:
+        if key not in client.parsed:
+            client.parsed[key] = parser(data)
+        return client.parsed[key]
 
 
 def cached_response(url: str) -> bytes | None:

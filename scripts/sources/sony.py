@@ -8,26 +8,35 @@ from typing import Any
 from .common import ListingAbsent, extract_attr, html_to_text, normalize_space, parse_human_date_to_iso
 from infrastructure.http import fetch_bytes
 from domain.releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import parse_once
 
 
 ALPHA_URL = "https://alphauniverse.com/firmware/"
 
 
-def sync_alpha_universe(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
-    html = fetch_bytes(ALPHA_URL, timeout=timeout).decode("utf-8")
-    model = source["mdl"]
-    aliases = {model}
-    if model == "SEL70200GM2":
-        aliases.add("SEL70200GMII")
-
+def sony_catalogue(data: bytes) -> list[dict]:
+    html = data.decode("utf-8")
+    products = []
     # Decode individual product objects without executing the surrounding JavaScript.
-    versions = set()
     decoder = json.JSONDecoder()
     for match in re.finditer(r'\{\s*"brand"\s*:\s*"Sony"', html):
         try:
             product, _ = decoder.raw_decode(html, match.start())
         except json.JSONDecodeError:
             continue
+        products.append(product)
+    return products
+
+
+def sync_alpha_universe(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
+    data = fetch_bytes(ALPHA_URL, timeout=timeout)
+    model = source["mdl"]
+    aliases = {model}
+    if model == "SEL70200GM2":
+        aliases.add("SEL70200GMII")
+
+    versions = set()
+    for product in parse_once(sony_catalogue, data):
         if product.get("model") in aliases:
             versions.add(product["firmware"]["firmwareVersion"].strip())
     if not versions:
