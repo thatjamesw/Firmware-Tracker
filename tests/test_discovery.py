@@ -26,11 +26,11 @@ class DiscoveryTests(unittest.TestCase):
             "apple_watchos": {"type": "apple_support", "kind": "watchos", "url": apple.RSS_URL},
             "atomos_ninja_v": {
                 "type": "atomos_support", "url": "https://example.com", "model": "Ninja V",
-                "fallback_source": {
+                "fallback_sources": [{
                     "type": "static", "manual_verified_utc": "2026-09-28T10:16:00Z",
                     "release": {"version": "11.19", "released_time": "2026-09-11",
                                 "active": True, "release_note": {"en": ""}},
-                },
+                }],
             },
             "godox_ad400proii": {"type": "godox_listing", "url": "https://example.com/godox/",
                                  "title_contains": "AD400ProII Firmware"},

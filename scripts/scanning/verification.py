@@ -12,7 +12,7 @@ from domain.releases import compare_versions
 
 def source_id(source):
     # Editing or reordering backups must not transfer failure history.
-    config = {k: v for k, v in source.items() if k not in ("fallback_source", "fallback_sources")}
+    config = {k: v for k, v in source.items() if k != "fallback_sources"}
     return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
 
 
@@ -51,7 +51,9 @@ def check_sources(result, sources, observed, current, prior, now, probe):
         stamp = last.get("checked_utc")
         due = not stamp or datetime.fromisoformat(now) - datetime.fromisoformat(stamp) >= timedelta(days=7)
         same_source = previous.get(source_id(sources[selected]), {}).get("index") == prior.get("selected_index")
-        if backup in checked or due or not same_source or not last.get("comparison") or latest != version(current) or pending:
+        reuse = (backup not in checked and not due and same_source
+                 and last.get("comparison") == "confirmed" and latest == version(current) and not pending)
+        if not reuse:
             if backup not in checked:
                 checked[backup] = probe(alternate)
             other = checked[backup]
@@ -94,11 +96,12 @@ def endpoint_records(sources, checked, previous, now, backup, comparison):
                 records.append({**old, "index": i})
             continue
         attempt = checked[i]
-        success = attempt["status"] in HEALTHY
-        entry = dict(id=key, index=i, type=source["type"], checked_utc=now, status=attempt["status"],
+        status = "not_listed" if attempt.get("not_listed") else attempt["status"]
+        success = status in HEALTHY or status == "not_listed"
+        entry = dict(id=key, index=i, type=source["type"], checked_utc=now, status=status,
                      last_success_utc=now if success else old.get("last_success_utc", ""),
                      consecutive_failures=0 if success else old.get("consecutive_failures", 0) + 1,
-                     version=version(attempt["releases"]), reason=attempt["reason"][:200] if not success else "")
+                     version=version(attempt["releases"]), reason=attempt["reason"][:200] if status not in HEALTHY else "")
         if i == backup:
             entry["comparison"] = comparison
         records.append(entry)

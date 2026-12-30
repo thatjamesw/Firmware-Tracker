@@ -116,13 +116,11 @@ class ManagementTests(unittest.TestCase):
                 self.assertEqual(existing, before)
 
     def test_epson_category_change_drops_old_backups_but_rename_keeps_them(self):
-        for backups in ({"fallback_source": {"type": "epson_japan_firmware"}},
-                        {"fallback_sources": [{"type": "epson_japan_firmware"}]}):
-            source = {"type": "epson_downloads", "kind": "Firmware Updater",
-                      "url": "https://www.epson.eu/test?selected-os=macOS", **backups}
-            key = next(iter(backups))
-            self.assertIn(key, build_source({}, "Renamed", source))
-            self.assertNotIn(key, build_source({"variant": "Driver"}, "Driver", source))
+        source = {"type": "epson_downloads", "kind": "Firmware Updater",
+                  "url": "https://www.epson.eu/test?selected-os=macOS",
+                  "fallback_sources": [{"type": "epson_japan_firmware"}]}
+        self.assertIn("fallback_sources", build_source({}, "Renamed", source))
+        self.assertNotIn("fallback_sources", build_source({"variant": "Driver"}, "Driver", source))
 
     def test_static_entry_needs_explicit_status(self):
         form = {'source_url': 'https://example.com/support', 'source_type': 'static', 'manual_version': 'App-managed'}
@@ -144,8 +142,8 @@ class ManagementTests(unittest.TestCase):
         payload = copy.deepcopy(self.payload)
         source = {
             'type': 'atomos_support', 'url': 'https://www.atomos.com/product-support/', 'model': 'Ninja V',
-            'fallback_source': {'type': 'static', 'manual_verified_utc': '2026-09-28T10:16:00Z',
-                                'release': self.checker.return_value['releases'][0]},
+            'fallback_sources': [{'type': 'static', 'manual_verified_utc': '2026-09-28T10:16:00Z',
+                                'release': self.checker.return_value['releases'][0]}],
         }
         payload['categories']['cameras']['devices']['atomos_ninja_v'] = 'Atomos Ninja V'
         payload['sources']['device_sources']['atomos_ninja_v'] = source
@@ -168,7 +166,7 @@ class ManagementTests(unittest.TestCase):
         health = status['device_health']['atomos_ninja_v']
         self.assertEqual(health['status'], 'manual_fallback')
         self.assertEqual(health['last_success_utc'], prior['device_health']['atomos_ninja_v']['last_success_utc'])
-        self.assertEqual(health['manual_verified_utc'], source['fallback_source']['manual_verified_utc'])
+        self.assertEqual(health['manual_verified_utc'], source['fallback_sources'][0]['manual_verified_utc'])
         self.assertIn('HTTP 403', health['last_error_reason'])
         self.assertEqual(status['last_run_utc'], prior['last_run_utc'])
         for device_id, previous in prior['device_health'].items():

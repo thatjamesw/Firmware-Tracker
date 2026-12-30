@@ -4,7 +4,7 @@ import time
 from typing import Any
 
 from domain.health import utc_now
-from domain.models import Release, ScanResult, fallback_sources
+from domain.models import Release, ScanResult
 from infrastructure.http import current_client
 from scanning.fallback import select_source, try_source
 from scanning.verification import check_sources
@@ -25,7 +25,7 @@ def process_device(
     client = current_client()
     with client.fetch_budget(budget):
         current = current or []
-        sources = [source, *fallback_sources(source)] if isinstance(source, dict) else []
+        sources = [source, *source.get("fallback_sources", [])] if isinstance(source, dict) else []
         debug = verbose or device_id in (debug_devices or ())
         result, observed = select_source(device_id, device_name, sources, timeout, current, debug)
         if prior_health is not None and sources:

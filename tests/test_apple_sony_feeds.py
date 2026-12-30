@@ -90,8 +90,7 @@ class FeedTests(unittest.TestCase):
 
     def test_airpods_confirmation_accepts_a_list_of_fallbacks(self):
         source = self.sources["airpods_pro_3"]
-        article = source.pop("fallback_source")
-        source["fallback_sources"] = [article]
+        article = source["fallback_sources"][0]
         data = json.dumps([{"deviceMap": ["AirPodsPro1,3-left", "AirPodsPro1,3-right"],
                             "released": "2026-11-10", "build": "9B47"}]).encode()
         with patch.object(apple, "fetch_bytes", side_effect=[data, b"AirPods Pro 3: 9B47"]) as fetch:
@@ -132,6 +131,18 @@ class FeedTests(unittest.TestCase):
             result = self.check("sony_1635gm2")
         self.assertEqual(result["used_source_index"], 1)
         self.assertEqual(result["status"], "ok_empty")
+
+    def test_sony_blank_is_not_a_parser_failure_or_an_authoritative_empty(self):
+        source = self.sources["sony_1635gm2"]
+        for body, expected in [(catalogue("SEL1635GM2", ""), "not_listed"),
+                               (catalogue("OTHER", "02"), "error"),
+                               (catalogue("SEL1635GM2", "bad"), "error")]:
+            with self.subTest(body=body), patch.object(sony, "fetch_bytes", side_effect=[body, TimeoutError()]):
+                result = sync.process_device("lens", "Lens", source, 1, prior_health={})
+                primary = result["source_health"][0]
+                self.assertEqual(primary["status"], expected)
+                self.assertEqual(primary["consecutive_failures"], int(expected == "error"))
+                self.assertEqual(result["status"], "transient_error")
 
     def test_empty_sony_response_requires_matching_model_and_notice(self):
         for body in (b"<html>Unavailable</html>", b"model:'SEL1635GM2'",

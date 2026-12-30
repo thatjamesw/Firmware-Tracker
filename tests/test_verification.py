@@ -19,7 +19,7 @@ def releases(version):
 class VerificationTests(unittest.TestCase):
     def setUp(self):
         self.backup = {"type": "dji_downloads", "url": "https://www.dji.com/backup"}
-        self.source = dict(self.backup, url="https://www.dji.com/main", fallback_source=self.backup)
+        self.source = dict(self.backup, url="https://www.dji.com/main", fallback_sources=[self.backup])
         self.prior = {}
 
     def check(self, *responses, day=1):
@@ -64,6 +64,15 @@ class VerificationTests(unittest.TestCase):
         self.check(releases("1.0"), releases("2.0"), day=9)
         self.assertEqual(self.prior["verification"], "conflict")
 
+    def test_unavailable_is_retried_until_confirmed(self):
+        for failure in (TimeoutError(), ValueError("parse failed"), []):
+            self.prior = {}
+            self.check(releases("1.0"), failure)
+            self.assertEqual(self.prior["verification"], "unavailable")
+            self.check(releases("1.0"), releases("1.0"), day=2)
+            self.assertEqual(self.prior["verification"], "confirmed")
+            self.check(releases("1.0"), day=3)
+
     def test_streaks_are_independent_and_reset_after_recovery(self):
         for day in range(1, 4):
             result, status = self.check(TimeoutError(), releases("1.0"), day=day)
@@ -89,7 +98,7 @@ class VerificationTests(unittest.TestCase):
 
     def test_date_enrichment_cannot_bypass_conflict_check(self):
         self.source = {"type": "sony_cscs", "mdl": "TEST", "url": "https://alphauniverse.com/firmware/",
-                       "fallback_source": {"type": "sony_cscs", "mdl": "TEST"}}
+                       "fallback_sources": [{"type": "sony_cscs", "mdl": "TEST"}]}
         self.check([release("2.0", "", "")], releases("1.0"))
         self.assertEqual(self.prior["verification"], "conflict")
         self.check([release("2.0", "", "")], releases("2.0"), day=2)
@@ -113,7 +122,6 @@ class VerificationTests(unittest.TestCase):
 
     def test_reordering_backups_does_not_hide_unresolved_conflict(self):
         self.check(releases("1.0"), releases("2.0"))
-        self.source.pop("fallback_source")
         self.source["fallback_sources"] = [dict(self.backup, url="https://www.dji.com/new"), self.backup]
         self.check(releases("1.0"), releases("1.0"), day=2)
         self.assertEqual(self.prior["verification"], "confirmed")

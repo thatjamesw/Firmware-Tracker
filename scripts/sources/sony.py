@@ -5,7 +5,7 @@ import re
 import urllib.parse
 from typing import Any
 
-from .common import extract_attr, html_to_text, normalize_space, parse_human_date_to_iso
+from .common import ListingAbsent, extract_attr, html_to_text, normalize_space, parse_human_date_to_iso
 from infrastructure.http import fetch_bytes
 from domain.releases import make_release_candidate, resolve_release_candidates
 from infrastructure.http import parse_once
@@ -39,11 +39,15 @@ def sync_alpha_universe(source: dict[str, Any], timeout: int) -> list[dict[str, 
     for product in parse_once(sony_catalogue, data):
         if product.get("model") in aliases:
             versions.add(product["firmware"]["firmwareVersion"].strip())
+    if not versions:
+        raise ValueError(f"Sony catalogue missing model {model}")
+    if versions == {""}:
+        raise ListingAbsent(f"Sony catalogue lists {model} with a blank firmware version")
     if len(versions) != 1:
-        return []
+        raise ValueError(f"Conflicting Sony versions for {model}")
     version = versions.pop()
     if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)*", version):
-        return []
+        raise ValueError(f"Invalid Sony version for {model}")
 
     # Catalogue dates can refer to page edits. Retain prior CSCS dates and notes.
     return resolve_release_candidates([make_release_candidate(

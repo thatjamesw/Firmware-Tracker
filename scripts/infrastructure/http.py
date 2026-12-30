@@ -253,12 +253,3 @@ def is_transient_network_error(exc: Exception) -> bool:
     if any(marker in text for marker in transient_markers):
         return True
     return isinstance(exc, TimeoutError | socket.gaierror)
-
-
-def is_http_404_error(exc: Exception) -> bool:
-    if isinstance(exc, urllib.error.HTTPError):
-        return int(exc.code) == 404
-    if isinstance(exc, urllib.error.URLError):
-        reason = exc.reason
-        return isinstance(reason, urllib.error.HTTPError) and int(reason.code) == 404
-    return False

@@ -249,9 +249,8 @@ optionally set `page_url` for the public support link. The tracker uses `page_ur
 first, then `url`. Sony entries with neither link use the model-specific CSCS page.
 Release evidence keeps the original `source_url` for each firmware version.
 
-Advanced source fields include
-`fallback_source`, `fallback_sources`, `allow_empty`, `treat_404_as_empty`, and
-`allow_regression`. The schema validates required vendor fields, including fallback
+Use `fallback_sources` as an ordered array, even for a single backup.
+An HTTP 404 is always a failed request, even when `allow_empty` is enabled. The schema validates required vendor fields, including fallback
 sources. Use `allow_regression` only for an intentional correction.
 Godox sources use `page_count` to scan their category from page 1 through the
 configured last page, stopping at the first matching product listing.
