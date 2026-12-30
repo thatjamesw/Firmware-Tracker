@@ -8,8 +8,8 @@ from domain.releases import (
     should_accept_release_update, validate_releases,
 )
 from infrastructure.http import is_transient_network_error, is_http_404_error
-from sources.common import ListingAbsent
 from sources.registry import ADAPTERS
+from sources.common import ListingAbsent
 
 
 def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[Release]:
