@@ -15,7 +15,8 @@ def utc_now() -> str:
 def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: str) -> dict[str, Any]:
     status = str(result.get("status") or "")
     vendor = str(result.get("vendor") or "unknown")
-    healthy = status in HEALTHY
+    manual = status in HEALTHY and vendor == "static" and bool(result.get("used_source_index"))
+    healthy = status in HEALTHY and not manual
     health = {
         "vendor": vendor,
         "status": status,
@@ -31,15 +32,13 @@ def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: 
             health["conflicting_sources"] = result["conflicting_sources"]
         if result.get("verification"):
             health["verification"] = result["verification"]
-    used_source = result.get("used_source")
-    if healthy and result.get("used_fallback") and vendor == "static" and isinstance(used_source, dict):
+    if manual:
+        attempts = result["previous_attempts"]
         health.update(
             status="manual_fallback",
-            consecutive_failures=int(prior.get("consecutive_failures") or 0) + 1,
             last_error_type="automatic_check_failed",
-            last_success_utc=str(prior.get("last_success_utc") or ""),
-            manual_verified_utc=str(used_source.get("manual_verified_utc") or ""),
-            last_error_reason=str(result.get("fallback_reason") or ""),
+            manual_verified_utc=result["used_source"].get("manual_verified_utc", ""),
+            last_error_reason=attempts[-1]["reason"],
         )
     return health
 

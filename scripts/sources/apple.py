@@ -8,6 +8,7 @@ from typing import Any
 
 from .common import html_to_text, parse_human_date_to_iso, parse_html
 from infrastructure.http import APPLE_CATALOGUE, cached_response, fetch_bytes
+from domain.models import fallback_sources
 from domain.releases import compare_versions, make_release_candidate, resolve_release_candidates
 
 
@@ -169,13 +170,13 @@ def sync_apple_support(source: dict[str, Any], timeout: int) -> list[dict[str, A
     if url == AIRPODS_URL and kind == "airpods":
         releases = resolve_release_candidates(airpods_candidates(data, source), source)
         # AppleDB supplies per-build dates. Only publish builds Apple confirms.
-        if releases:
-            article_url = source.get("fallback_source", {}).get("url", "")
-            if not article_url.startswith("https://support.apple.com/"):
-                return []
-            article = fetch_bytes(article_url, timeout=timeout).decode("utf-8", errors="replace")
-            if airpods_version(article, source["model"]) == releases[0]["version"]:
-                return releases
+        if not releases:
+            return []
+        for backup in fallback_sources(source):
+            article_url = backup.get("url", "")
+            if backup.get("type") == "apple_support" and article_url.startswith("https://support.apple.com/"):
+                article = fetch_bytes(article_url, timeout=timeout).decode("utf-8", errors="replace")
+                return releases if airpods_version(article, source["model"]) == releases[0]["version"] else []
         return []
 
     html = data.decode("utf-8", errors="replace")
@@ -203,7 +204,7 @@ def sync_apple_support(source: dict[str, Any], timeout: int) -> list[dict[str, A
                 released_time=latest_release_date,
                 note=f"Official Apple support latest {kind} version listing.",
                 evidence_type="apple_latest_phrase",
-                evidence_text=latest_match.group(0) if latest_match else f"latest {kind} {latest_version}",
+                evidence_text=latest_match.group(0),
                 source_url=url,
                 confidence=0.9 if latest_release_date else 0.82,
                 rank=90,

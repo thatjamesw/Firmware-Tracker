@@ -132,7 +132,8 @@ class ScanClient:
             token = os.environ.get("PIHOLE_GITHUB_TOKEN")
             if token:
                 req.add_unredirected_header("Authorization", f"Bearer {token}")
-        for attempt in range(self.retries + 1):
+        attempt = 0
+        while True:
             retry_after = ""
             if not slots.acquire(timeout=self._remaining(timeout)):
                 raise TimeoutError("Timed out waiting for vendor request slot")
@@ -162,7 +163,7 @@ class ScanClient:
                 raise TimeoutError("Retry delay exceeds remaining device fetch budget")
             self._metric("retries")
             time.sleep(delay)
-        raise RuntimeError(f"Failed to fetch URL: {url}")
+            attempt += 1
 
     def cached_response(self, url: str) -> bytes | None:
         """Read an already completed download without waiting, retrying or doing I/O."""
@@ -238,9 +239,7 @@ def is_transient_network_error(exc: Exception) -> bool:
     )
     if any(marker in text for marker in transient_markers):
         return True
-    if isinstance(exc, TimeoutError | socket.gaierror):
-        return True
-    return False
+    return isinstance(exc, TimeoutError | socket.gaierror)
 
 
 def is_http_404_error(exc: Exception) -> bool:

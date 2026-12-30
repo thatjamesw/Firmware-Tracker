@@ -3,6 +3,7 @@
 import hashlib
 from datetime import datetime
 
+from domain.health import HEALTHY
 from domain.releases import compare_versions, get_latest_active_release, version_sort_key
 from sources import apple, dji, godox, tplink
 
@@ -70,7 +71,7 @@ def review_scan(results: list[dict], status: dict, prior: dict, names: dict) -> 
         if result.get("verification"):
             saved = f" (checked {result['comparison_utc']})" if result.get("comparison_utc") else ""
             messages.append(f"Secondary verification: {result['verification']}{saved}")
-        if result.get("used_fallback") and result["status"] in {"ok", "ok_empty"}:
+        if result.get("used_source_index") and result["status"] in HEALTHY:
             attempts = result.get("previous_attempts", [])
             if attempts and attempts[0]["status"] == "ok":
                 messages.append("Secondary source used for release details")
@@ -78,7 +79,8 @@ def review_scan(results: list[dict], status: dict, prior: dict, names: dict) -> 
                 messages.append(f"Fallback {result['used_source_index']} used ({source.get('type')})")
             for index, attempt in enumerate(attempts):
                 label = "primary" if not index else f"fallback {index}"
-                messages.append(f"{label} {attempt['status']}: {attempt['reason']}".rstrip(": "))
+                reason = " ".join(attempt["reason"].split())[:200]
+                messages.append(f"{label} {attempt['status']}: {reason}".rstrip(": "))
         if health["status"] == "manual_fallback" or source.get("manual_verified_utc"):
             messages.append(manual_review(source.get("manual_verified_utc"), status["last_run_utc"]))
 

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from domain.models import list_tracked_devices
+from domain.models import fallback_sources, list_tracked_devices
 from domain.health import refresh_totals
 from domain.releases import release_identity
 from sources.registry import validate_source
@@ -39,8 +39,7 @@ def validate_data(payload: dict) -> None:
     for key, source in sources.items():
         try:
             validate_source(source)
-            fallbacks = [source["fallback_source"]] if "fallback_source" in source else source.get("fallback_sources", [])
-            for fallback in fallbacks:
+            for fallback in fallback_sources(source):
                 if "fallback_source" in fallback or "fallback_sources" in fallback:
                     raise ValueError("Nested fallbacks are unsupported")
                 validate_source(fallback)

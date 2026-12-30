@@ -99,6 +99,31 @@ class ManagementTests(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertEqual(build_source({'source_url': url, 'model': model, 'variant': variant}, 'Device')[field], expected)
 
+    def test_edit_keeps_all_same_vendor_model_checks_in_sync(self):
+        for primary, field in [
+            ({"type": "sony_cscs", "url": "https://alphauniverse.com/firmware/", "mdl": "Old"}, "mdl"),
+            ({"type": "apple_support", "url": "https://support.apple.com/106340",
+              "kind": "airpods", "model": "Old"}, "model"),
+        ]:
+            with self.subTest(field=field):
+                other = {"type": "static", "release": {"version": "1"}}
+                existing = dict(primary, fallback_sources=[primary.copy(), other, primary.copy()])
+                before = copy.deepcopy(existing)
+                updated = build_source({"model": "New"}, "Camera", existing)
+                first, unchanged, last = updated["fallback_sources"]
+                self.assertEqual([s[field] for s in (updated, first, last)], ["New"] * 3)
+                self.assertEqual(unchanged, other)
+                self.assertEqual(existing, before)
+
+    def test_epson_category_change_drops_old_backups_but_rename_keeps_them(self):
+        for backups in ({"fallback_source": {"type": "epson_japan_firmware"}},
+                        {"fallback_sources": [{"type": "epson_japan_firmware"}]}):
+            source = {"type": "epson_downloads", "kind": "Firmware Updater",
+                      "url": "https://www.epson.eu/test?selected-os=macOS", **backups}
+            key = next(iter(backups))
+            self.assertIn(key, build_source({}, "Renamed", source))
+            self.assertNotIn(key, build_source({"variant": "Driver"}, "Driver", source))
+
     def test_static_entry_needs_explicit_status(self):
         form = {'source_url': 'https://example.com/support', 'source_type': 'static', 'manual_version': 'App-managed'}
         self.assertEqual(build_source(form, 'Lamp')['release']['version'], 'App-managed')

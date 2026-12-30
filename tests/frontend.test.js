@@ -21,23 +21,24 @@ const row = (deviceId, version) => ({deviceId, latest: version ? {version} : nul
 
 test('first visit establishes baseline without notifications', () => {
   const ctx = app();
-  assert.equal(ctx.detectNewFirmware([row('camera','1.0')]).newDeviceIds.size, 0);
-  assert.equal(ctx.detectNewFirmware([row('camera','1.0')]).hasBaseline, true);
+  assert.equal(ctx.detectNewFirmware([row('camera','1.0')]).size, 0);
+  assert.equal(ctx.loadSeenVersions().camera, '1.0');
 });
 
 test('existing visitor sees the first firmware release for a previously empty device', () => {
   const ctx = app();
   ctx.detectNewFirmware([row('camera','1.0'), row('newCamera', null)]);
-  assert.equal(ctx.detectNewFirmware([row('camera','1.0'), row('newCamera','1.0')]).newDeviceIds.has('newCamera'), true);
+  assert.equal(ctx.detectNewFirmware([row('camera','1.0'), row('newCamera','1.0')]).has('newCamera'), true);
 });
 
 test('marking current versions seen clears notifications', () => {
   const ctx = app();
   ctx.detectNewFirmware([row('camera','1.0')]);
-  const detection = ctx.detectNewFirmware([row('camera','2.0')]);
-  assert.equal(detection.newDeviceIds.size, 1);
-  ctx.saveSeenVersions(detection.current);
-  assert.equal(ctx.detectNewFirmware([row('camera','2.0')]).newDeviceIds.size, 0);
+  const rows = [row('camera','2.0')];
+  const detection = ctx.detectNewFirmware(rows);
+  assert.equal(detection.size, 1);
+  ctx.saveSeenVersions(ctx.buildVersionSnapshot(rows));
+  assert.equal(ctx.detectNewFirmware([row('camera','2.0')]).size, 0);
 });
 
 test('invalid dates remain last for either sort direction', () => {
@@ -102,10 +103,11 @@ test('TP-Link build changes notify and choose the newest build', () => {
   const oldVersion = '1.2.0 Build 20250101';
   const newVersion = '1.2.0 Build 20250102';
   ctx.detectNewFirmware([row('router', oldVersion)]);
-  const detection = ctx.detectNewFirmware([row('router', newVersion)]);
-  assert.equal(detection.newDeviceIds.has('router'), true);
-  ctx.saveSeenVersions(detection.current);
-  assert.equal(ctx.detectNewFirmware([row('router', newVersion)]).newDeviceIds.size, 0);
+  const rows = [row('router', newVersion)];
+  const detection = ctx.detectNewFirmware(rows);
+  assert.equal(detection.has('router'), true);
+  ctx.saveSeenVersions(ctx.buildVersionSnapshot(rows));
+  assert.equal(ctx.detectNewFirmware([row('router', newVersion)]).size, 0);
   const latest = ctx.getLatestActiveRelease([
     {version: oldVersion, active: true, released_time: '2026-02-01'},
     {version: newVersion, active: true, released_time: '2026-01-01'},
@@ -124,8 +126,8 @@ test('metadata corrections do not mark an acknowledged version new', () => {
   const ctx = app();
   ctx.detectNewFirmware([row('camera', '2.0')]);
   const corrected = {...row('camera', '2.0'), latest: {version: '2.0', released_time: '2026-10-26'}};
-  assert.equal(ctx.detectNewFirmware([corrected]).newDeviceIds.size, 0);
-  assert.equal(ctx.detectNewFirmware([row('camera', '3.0')]).newDeviceIds.size, 1);
+  assert.equal(ctx.detectNewFirmware([corrected]).size, 0);
+  assert.equal(ctx.detectNewFirmware([row('camera', '3.0')]).size, 1);
 });
 
 test('coverage reflects device checks rather than the global scan timestamp', () => {

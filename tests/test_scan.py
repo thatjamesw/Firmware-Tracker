@@ -44,7 +44,7 @@ class ScanTests(unittest.TestCase):
             )
 
         self.assertEqual(result["status"], "ok")
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 1)
         self.assertEqual(result["releases"][0]["version"], "9.9.9")
 
     def test_process_device_tries_fallback_after_primary_ok_empty(self) -> None:
@@ -73,7 +73,7 @@ class ScanTests(unittest.TestCase):
             )
 
         self.assertEqual(result["status"], "ok")
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 1)
         self.assertEqual(result["releases"][0]["version"], "3.1.4")
 
     def test_process_device_supports_fallback_sources_list(self) -> None:
@@ -103,7 +103,7 @@ class ScanTests(unittest.TestCase):
             )
 
         self.assertEqual(result["status"], "ok")
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 2)
         self.assertEqual(result["releases"][0]["version"], "7.7.7")
 
     def test_process_device_treats_404_as_empty_and_uses_fallback(self) -> None:
@@ -141,7 +141,7 @@ class ScanTests(unittest.TestCase):
             )
 
         self.assertEqual(result["status"], "ok")
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 1)
         self.assertEqual(result["releases"][0]["version"], "5.0.0")
 
     def test_guardrail_honors_allow_regression_on_fallback_source(self) -> None:

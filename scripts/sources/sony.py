@@ -92,7 +92,7 @@ def sync_sony_cscs(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]
                 released_time=release_date,
                 note=note,
                 evidence_type="sony_cscs_version",
-                evidence_text=ver_match.group(0) if ver_match else f"{mdl} {version}",
+                evidence_text=ver_match.group(0),
                 source_url=url,
                 confidence=0.9 if release_date else 0.82,
                 rank=88,

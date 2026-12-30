@@ -109,8 +109,6 @@ class VerificationTests(unittest.TestCase):
         self.assertIn("latest=1.0", log.getvalue())
 
     def test_missing_source_without_debug(self):
-        from scanning.fallback import configured_sources
-        self.assertEqual(configured_sources(None), [])
         self.assertEqual(scan.process_device("cam", "Camera", None, 1)["status"], "missing_source")
 
     def test_reordering_backups_does_not_hide_unresolved_conflict(self):

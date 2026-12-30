@@ -4,9 +4,9 @@ import time
 from typing import Any
 
 from domain.health import utc_now
-from domain.models import Release, ScanResult
+from domain.models import Release, ScanResult, fallback_sources
 from infrastructure.http import current_client
-from scanning.fallback import configured_sources, select_source
+from scanning.fallback import select_source, try_source
 from scanning.verification import check_sources
 
 
@@ -24,12 +24,14 @@ def process_device(
     started = time.monotonic()
     client = current_client()
     with client.fetch_budget(budget):
-        observed = []
-        result = select_source(device_id, device_name, source, timeout, verbose, debug_devices, current, observed)
-        if prior_health is not None and source:
+        current = current or []
+        sources = [source, *fallback_sources(source)] if isinstance(source, dict) else []
+        debug = verbose or device_id in (debug_devices or ())
+        result, observed = select_source(device_id, device_name, sources, timeout, current, debug)
+        if prior_health is not None and sources:
             def probe(alternate):
-                return select_source(device_id, device_name, alternate, timeout)
-            check_sources(result, configured_sources(source), observed, current or [], prior_health, utc_now(), probe)
+                return try_source(device_id, device_name, alternate, timeout)
+            check_sources(result, sources, observed, current, prior_health, utc_now(), probe)
         elapsed = time.monotonic() - started
         fetch_elapsed = client.device_fetch_seconds()
     result["timing"] = {

@@ -113,7 +113,7 @@ def parse_dji_release_pdf(pdf_bytes: bytes, device_name: str) -> list[dict[str, 
             note_block = whats_new_match.group(1)
             # Join wrapped lines inside each bullet instead of dropping continuations.
             bullets = re.split(r"(?m)(?=^\s*[•-]\s)", note_block)
-            note = "\n".join(normalize_space(bullet) for bullet in bullets if normalize_space(bullet))
+            note = "\n".join(filter(None, map(normalize_space, bullets)))
 
         releases.extend(
             resolve_release_candidates(
@@ -149,46 +149,35 @@ def sync_dji_downloads(device_name: str, source: dict[str, Any], timeout: int) -
     items = parse_dji_release_note_items(html)
     if debug:
         print(f"{debug_prefix} dji release-note items={len(items)}")
-    rn_pdfs = pick_dji_release_notes_pdfs(items, str(source.get("model") or device_name))
+    model = str(source.get("model") or device_name)
+    rn_pdfs = pick_dji_release_notes_pdfs(items, model)
     if debug:
         print(f"{debug_prefix} dji candidate pdfs={len(rn_pdfs)}")
         for idx, rn_pdf in enumerate(rn_pdfs[:5], start=1):
             print(f"{debug_prefix} dji pdf[{idx}]={rn_pdf}")
-    if not rn_pdfs:
-        return []
-    last_exc: Exception | None = None
-    last_non_404_exc: Exception | None = None
-    saw_fetch_error = False
-    all_fetch_errors_were_404 = True
+    # Stale links are common. Only a non-404 failure matters if no PDF succeeds.
+    last_non_404_exc = None
     for rn_pdf in rn_pdfs:
         try:
             if debug:
                 print(f"{debug_prefix} dji fetching pdf={rn_pdf}")
             rn_pdf = urllib.parse.urljoin(url, rn_pdf)
             pdf_bytes = fetch_bytes(rn_pdf, timeout=timeout)
-            releases = parse_dji_release_pdf(pdf_bytes, str(source.get("model") or device_name))
+            releases = parse_dji_release_pdf(pdf_bytes, model)
             for release in releases:
                 release.setdefault("evidence", {})["source_url"] = rn_pdf
         except Exception as exc:  # noqa: BLE001
-            last_exc = exc
             if debug:
                 print(f"{debug_prefix} dji pdf fetch failed: {exc}")
-            saw_fetch_error = True
             if not (isinstance(exc, urllib.error.HTTPError) and exc.code == 404):
-                all_fetch_errors_were_404 = False
                 last_non_404_exc = exc
             continue
         if debug:
             print(f"{debug_prefix} dji pdf parsed releases={len(releases)}")
         if releases:
             return releases
-    # Some DJI pages occasionally keep stale release-note links; treat 404-only PDF failures as no entries.
-    if saw_fetch_error and all_fetch_errors_were_404:
-        return []
     if last_non_404_exc:
         raise last_non_404_exc
-    if last_exc:
-        raise last_exc
     return []
 
 
