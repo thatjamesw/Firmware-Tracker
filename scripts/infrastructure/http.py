@@ -46,6 +46,15 @@ class ScanClient:
         """Bind the same client to the scanner and each of its pool workers."""
         _client.set(self)
 
+    @contextmanager
+    def bound(self):
+        """Use this scan's cached evidence, restoring the enclosing context on exit."""
+        token = _client.set(self)
+        try:
+            yield
+        finally:
+            _client.reset(token)
+
     def worker_pool(self, workers: int) -> ThreadPoolExecutor:
         return ThreadPoolExecutor(max_workers=max(1, workers), initializer=self.activate)
 

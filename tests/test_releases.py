@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import releases as release_rules
+from domain import releases as release_rules
 from tests.release_fixture import release
 
 

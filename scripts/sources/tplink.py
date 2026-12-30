@@ -5,8 +5,8 @@ import urllib.parse
 from typing import Any
 
 from .common import download_paths, html_to_text, normalize_space, parse_human_date_to_iso
-from network import cached_response, fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates, version_sort_key
+from infrastructure.http import cached_response, fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates, version_sort_key
 
 
 def resolve_hardware_version_url(url: str, hardware_version: str) -> str:

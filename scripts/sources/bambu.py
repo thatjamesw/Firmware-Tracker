@@ -4,8 +4,8 @@ import re
 from typing import Any
 
 from .common import html_to_text, parse_html
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 
 def sync_bambu_wiki(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:

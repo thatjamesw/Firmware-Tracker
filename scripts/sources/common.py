@@ -1,31 +1,11 @@
 """Text and date parsing helpers shared by source adapters."""
 
-import json
-import os
 import re
-import tempfile
 from datetime import datetime
 from html import unescape
-from pathlib import Path
-from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from bs4 import BeautifulSoup
-
-
-def write_json_atomic(path: Path, payload: Any) -> None:
-    """Replace data only after the complete JSON has been written successfully."""
-    fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
-    temporary = Path(name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as out:
-            json.dump(payload, out, indent=2, ensure_ascii=True)
-            out.write("\n")
-            out.flush()
-            os.fsync(out.fileno())
-        temporary.replace(path)
-    finally:
-        temporary.unlink(missing_ok=True)
 
 
 def parse_html(value: str) -> BeautifulSoup:

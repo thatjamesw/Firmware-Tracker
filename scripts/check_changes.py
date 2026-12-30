@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from jsonschema import ValidationError
 
 from generate_index import SUMMARY_FILE, render_assets
-from validate_data import DATA_FILE, parse_data
+from infrastructure.validation import DATA_FILE, parse_data
 
 ALLOWED = {"data/devices.json", "docs/devices/config.js", "docs/FIRMWARE_SUMMARY.md"}
 

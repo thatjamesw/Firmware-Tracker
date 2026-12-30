@@ -7,12 +7,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import discovery
-from health import build_sync_status
-import network
-import releases as release_rules
-import scanner as scan
-from fetch_firmware_details import format_scan_summary
+from scanning import discovery
+from domain.health import build_sync_status
+from infrastructure import http as network
+from domain import releases as release_rules
+from scanning import fallback as fallback_policy
+from scanning import scanner as scan
+from reporting.summary import format_scan_summary
 from sources import apple, dji, tplink
 
 
@@ -48,7 +49,7 @@ class DiscoveryTests(unittest.TestCase):
         source = {"type": "apple_support", "fallback_sources": [{"type": "apple_support"}] * 2}
         release = release_rules.make_release_candidate(version="1.2", released_time="2026-01-01", note="",
                                                 evidence_type="test", evidence_text="1.2", source_url="https://example.com")
-        with patch.object(scan, "sync_device", side_effect=[TimeoutError("timeout <1>"), [], [release]]):
+        with patch.object(fallback_policy, "sync_device", side_effect=[TimeoutError("timeout <1>"), [], [release]]):
             result = scan.process_device("device", "Camera", source, 1)
         status, message = self.review(result)
         self.assertIn("Fallback 2", message)

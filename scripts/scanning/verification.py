@@ -5,17 +5,8 @@ import json
 from datetime import datetime, timedelta
 from urllib.parse import urldefrag
 
-from decisions import version
-from releases import compare_versions
-
-
-def configured_sources(source):
-    if not source:
-        return []
-    backups = source.get("fallback_sources", [])
-    if source.get("fallback_source"):
-        backups = [source["fallback_source"]]
-    return [source, *backups]
+from domain.decisions import version
+from domain.releases import compare_versions
 
 
 def source_id(source):

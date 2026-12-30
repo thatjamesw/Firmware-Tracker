@@ -78,7 +78,7 @@ function formatUtcAsLocalDateTime(utcIsoText) {
 
 function versionSortKey(version) {
   const clean = String(version || "").trim().replace(/^v/i, "");
-  // Keep the ET-8550 build order in sync with version_sort_key in scripts/releases.py.
+  // Keep the ET-8550 build order in sync with version_sort_key in scripts/domain/releases.py.
   const epson = clean.match(/^OP(\d{2})([A-Z])([1-9ABC])$/);
   if (epson) return [[0, "op"], [0, epson[2].toLowerCase()], [1, parseInt(epson[3], 16)], [1, Number(epson[1])]];
   const parts = clean.match(/\d+|[A-Za-z]+/g) || [];

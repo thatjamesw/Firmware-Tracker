@@ -6,8 +6,8 @@ import re
 from datetime import datetime, timezone
 
 from .common import parse_html
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 VERSION = r"\d+(?:\.\d+){1,3}"
 

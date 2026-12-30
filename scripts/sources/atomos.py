@@ -7,8 +7,8 @@ from urllib.parse import urljoin
 from urllib.error import HTTPError
 
 from .common import parse_html
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 
 def normalize_product_name(value: str) -> str:

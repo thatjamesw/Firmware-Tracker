@@ -4,8 +4,8 @@ import json
 import re
 from typing import Any
 
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 RELEASES_URL = re.compile(r"https://github\.com/pi-hole/(pi-hole|web|FTL)/releases/?", re.I)
 

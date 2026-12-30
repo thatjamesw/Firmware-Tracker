@@ -4,11 +4,12 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import scanner as scan
-from discovery import review_scan
-from health import build_sync_status
+from scanning import fallback as fallback_policy
+from scanning import scanner as scan
+from scanning.discovery import review_scan
+from domain.health import build_sync_status
 from tests.release_fixture import release
-from validate_data import validate_payload_schema
+from infrastructure.validation import validate_payload_schema
 
 
 def releases(version):
@@ -24,7 +25,7 @@ class VerificationTests(unittest.TestCase):
     def check(self, *responses, day=1):
         stamp = f"2026-12-{day:02}T10:00:00Z"
         with patch.object(scan, "utc_now", return_value=stamp), patch.object(
-            scan, "sync_device", side_effect=responses
+            fallback_policy, "sync_device", side_effect=responses
         ) as handler:
             result = scan.process_device("cam", "Camera", self.source, 1, current=releases("1.0"),
                                          prior_health=self.prior)
@@ -101,14 +102,14 @@ class VerificationTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()) as log:
             self.assertEqual(scan.process_device("cam", "Camera", None, 1, True)["status"], "missing_source")
             self.assertEqual(scan.process_device("cam", "Camera", {"type": "unknown"}, 1, True)["status"], "error")
-            with patch.object(scan, "sync_device", return_value=releases("1.0")):
+            with patch.object(fallback_policy, "sync_device", return_value=releases("1.0")):
                 scan.process_device("cam", "Camera", self.source, 1, debug_devices={"cam"})
         self.assertIn("no source configured", log.getvalue())
         self.assertIn("Unsupported source type", log.getvalue())
         self.assertIn("latest=1.0", log.getvalue())
 
     def test_missing_source_without_debug(self):
-        from verification import configured_sources
+        from scanning.fallback import configured_sources
         self.assertEqual(configured_sources(None), [])
         self.assertEqual(scan.process_device("cam", "Camera", None, 1)["status"], "missing_source")
 

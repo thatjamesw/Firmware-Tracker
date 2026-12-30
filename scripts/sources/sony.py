@@ -6,8 +6,8 @@ import urllib.parse
 from typing import Any
 
 from .common import extract_attr, html_to_text, normalize_space, parse_human_date_to_iso
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 
 ALPHA_URL = "https://alphauniverse.com/firmware/"

@@ -11,13 +11,17 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from health import build_device_health
-import network
-import releases as release_rules
+from domain.health import build_device_health
+from infrastructure import http as network
+from domain import releases as release_rules
 import fetch_firmware_details as ffd
-import scanner
+from scanning import fallback as fallback_policy
+from scanning import scanner
+from infrastructure import repository
+from domain.decisions import should_fail_on_source_regression
 from generate_index import build_device_download_pages
-from sources import ADAPTERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
+from sources.registry import ADAPTERS
+from sources import tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
 
 
 EPSON_JP_URL = 'https://www.epson.jp/support/portal/download/ew-m973a3t.htm'
@@ -73,7 +77,7 @@ class ReleaseContractTests(unittest.TestCase):
     def test_allowed_empty_primary_survives_failed_fallback(self):
         source = {'type': 'dji_downloads', 'allow_empty': True,
                   'fallback_sources': [{'type': 'dji_downloads', 'allow_empty': True}]}
-        with patch.object(scanner, 'sync_device', side_effect=[[], TimeoutError('fallback timed out')]) as sync:
+        with patch.object(fallback_policy, 'sync_device', side_effect=[[], TimeoutError('fallback timed out')]) as sync:
             result = scanner.process_device('device', 'Device', source, 1)
         self.assertEqual(sync.call_count, 2)
         self.assertEqual(result['status'], 'ok_empty')
@@ -295,7 +299,7 @@ class ReleaseContractTests(unittest.TestCase):
         source = {'type': 'dji_downloads', 'requires_date': True, 'fallback_source': fallback}
         for invalid in invalids:
             before = copy.deepcopy(invalid)
-            with self.subTest(invalid=invalid), patch.object(scanner, 'sync_device', side_effect=[invalid, [release()]]):
+            with self.subTest(invalid=invalid), patch.object(fallback_policy, 'sync_device', side_effect=[invalid, [release()]]):
                 result = scanner.process_device('camera', 'Camera', source, 1)
                 self.assertEqual(result['status'], 'ok')
                 self.assertTrue(result['used_fallback'])
@@ -306,7 +310,7 @@ class ReleaseContractTests(unittest.TestCase):
         release_rules.validate_releases([release(date='')], {'type': 'static'})
         release_rules.validate_releases([release(date='')], {'type': 'atomos_support'})
         for allow_empty in (False, True):
-            with patch.object(scanner, 'sync_device', return_value=[]):
+            with patch.object(fallback_policy, 'sync_device', return_value=[]):
                 result = scanner.process_device('device', 'Device', {'type': 'dji_downloads', 'allow_empty': allow_empty}, 1)
             self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
         with self.assertRaisesRegex(ValueError, 'version_pattern'):
@@ -343,12 +347,12 @@ class ReleaseContractTests(unittest.TestCase):
                 error = urllib.error.HTTPError('https://example.com', code, 'temporary failure', {}, None)
                 for exc in (error, urllib.error.URLError(error)):
                     self.assertEqual(network.is_transient_network_error(exc), code in network.RETRYABLE_HTTP)
-                with patch.object(scanner, 'sync_device', side_effect=error):
+                with patch.object(fallback_policy, 'sync_device', side_effect=error):
                     result = scanner.process_device('camera', 'Camera', {'type': 'sony_cscs'}, 1)
                 expected = 'transient_error' if code in network.RETRYABLE_HTTP else 'error'
                 self.assertEqual(result['status'], expected)
                 if code in network.RETRYABLE_HTTP:
-                    self.assertFalse(ffd.should_fail_on_source_regression(result['status'], result['reason']))
+                    self.assertFalse(should_fail_on_source_regression(result['status'], result['reason']))
                 error.close()
         self.assertTrue(network.is_transient_network_error(urllib.error.URLError(socket.gaierror('DNS'))))
 
@@ -360,13 +364,13 @@ class ReleaseContractTests(unittest.TestCase):
             path = Path(directory) / 'devices.json'
             original = '{"last_good": true}\n'
             path.write_text(original)
-            for target, failure in [('sources.common.json.dump', interrupted), ('sources.common.os.fsync', OSError('flush failed')), ('pathlib.Path.replace', OSError('replace failed'))]:
+            for target, failure in [('infrastructure.repository.json.dump', interrupted), ('infrastructure.repository.os.fsync', OSError('flush failed')), ('pathlib.Path.replace', OSError('replace failed'))]:
                 with self.subTest(target=target), patch(target, side_effect=failure):
                     with self.assertRaises(OSError):
-                        common.write_json_atomic(path, {'new': True})
+                        repository.write_json_atomic(path, {'new': True})
                 self.assertEqual(path.read_text(), original)
                 self.assertEqual(list(Path(directory).iterdir()), [path])
-            common.write_json_atomic(path, {'new': True})
+            repository.write_json_atomic(path, {'new': True})
             self.assertEqual(json.loads(path.read_text()), {'new': True})
             self.assertTrue(path.read_text().endswith('\n'))
 
@@ -421,7 +425,7 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', return_value=[release_rules.normalize_release(legacy)]),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(fallback_policy, 'sync_device', return_value=[release_rules.normalize_release(legacy)]),
                   patch.object(sys, 'argv', ['scan', '--fail-on-regression']),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.stdout', new_callable=io.StringIO)):
                 self.assertEqual(ffd.main(), 0)
@@ -442,7 +446,7 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', side_effect=sync),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(fallback_policy, 'sync_device', side_effect=sync),
                   patch.object(sys, 'argv', ['scan', '--fail-on-regression']),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.stdout', new_callable=io.StringIO)):
                 self.assertEqual(ffd.main(), 0)
@@ -463,7 +467,7 @@ class ReleaseContractTests(unittest.TestCase):
             root = Path(directory)
             path, summary = root / 'devices.json', root / 'summary.md'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', side_effect=sync),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(fallback_policy, 'sync_device', side_effect=sync),
                   patch.object(sys, 'argv', shlex.split(command)[1:]),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': str(summary)}),
                   patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO)):

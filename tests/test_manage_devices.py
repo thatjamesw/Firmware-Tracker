@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from manage_devices import apply_change, build_source, infer_type
+from scanning.management import apply_change, build_source
+from sources.registry import infer_type
 from sources import atomos
 
 

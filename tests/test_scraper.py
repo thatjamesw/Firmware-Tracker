@@ -11,12 +11,15 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 from sources import common, dji, apple, atomos, bambu, godox
-from releases import prepare_release_update
-from health import build_sync_status
-import network
-import releases as release_rules
+from domain.releases import prepare_release_update
+from domain.health import build_sync_status
+from infrastructure import http as network
+from domain import releases as release_rules
 import fetch_firmware_details as ffd
-import scanner
+from scanning import fallback as fallback_policy
+from scanning import scanner
+from scanning import pipeline
+from reporting.summary import format_scan_summary
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 
@@ -136,7 +139,7 @@ class RobustParserTests(unittest.TestCase):
             'failed': {'status': 'error', 'last_error_reason': '<script>bad source</script>'},
         }}
         metrics = {'elapsed_seconds': 12.5, 'fetch': {'requests': 3, 'retries': 1}}
-        summary = ffd.format_scan_summary(status, ['manual'], metrics, {'manual': 'Recorder', 'failed': 'Camera <1>'})
+        summary = format_scan_summary(status, ['manual'], metrics, {'manual': 'Recorder', 'failed': 'Camera <1>'})
         self.assertIn('Updated devices: 1', summary)
         self.assertIn('12.5 seconds; requests: 3; retries: 1', summary)
         self.assertIn('Recorder: manual fallback; firmware data updated; manually verified 2026-09-28', summary)
@@ -160,7 +163,7 @@ class RobustParserTests(unittest.TestCase):
             data.write_text(original)
             with (
                 patch.object(ffd, 'DATA_FILE', data),
-                patch.object(ffd, 'process_device', return_value=result),
+                patch.object(pipeline, 'process_device', return_value=result),
                 patch.object(sys, 'argv', ['scan', '--fail-on-regression', '--metrics-file', str(metrics)]),
                 patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': str(summary)}),
                 patch('sys.stdout', new_callable=io.StringIO),
@@ -209,7 +212,7 @@ class RobustParserTests(unittest.TestCase):
                 source = {'type': 'dji_downloads', 'url': 'https://example.com/primary', 'fallback_source': fallback}
                 error = urllib.error.HTTPError(fallback['url'], 404, 'Not Found', {}, None)
                 self.addCleanup(error.close)
-                with patch.object(scanner, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
+                with patch.object(fallback_policy, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
                     result = scanner.process_device('camera', 'Camera', source, 5)
                 self.assertEqual(sync.call_count, 2)
                 self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')

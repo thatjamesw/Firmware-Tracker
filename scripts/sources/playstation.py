@@ -4,8 +4,8 @@ import re
 from typing import Any
 
 from .common import parse_html
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 VERSION_HEADING = re.compile(r"Version\s*:\s*(\d{2}\.\d{2}-\d{2}\.\d{2}\.\d{2})", re.I)
 

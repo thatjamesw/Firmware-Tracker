@@ -9,16 +9,18 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-import releases as release_rules
-import fetch_firmware_details as ffd
-import scanner
+from domain import releases as release_rules
+from domain.decisions import should_fail_on_source_regression
+from infrastructure.validation import validate_data
+from scanning import fallback as fallback_policy
+from scanning import scanner
 from tests.release_fixture import release
 
 
 class ScanTests(unittest.TestCase):
     def test_devices_json_conforms_to_schema(self) -> None:
         payload = json.loads((ROOT / "data" / "devices.json").read_text(encoding="utf-8"))
-        ffd.validate_data(payload)
+        validate_data(payload)
 
     def test_process_device_uses_fallback_source(self) -> None:
         def fake_sync(device_name: str, source: dict[str, str], timeout: int):
@@ -29,7 +31,7 @@ class ScanTests(unittest.TestCase):
                 return [release('9.9.9', '2026-03-06', 'fallback')]
             return []
 
-        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+        with mock.patch.object(fallback_policy, "sync_device", side_effect=fake_sync):
             result = scanner.process_device(
                 "dev1",
                 "Device 1",
@@ -54,7 +56,7 @@ class ScanTests(unittest.TestCase):
                 return [release('3.1.4', '2026-03-06', 'fallback good')]
             return []
 
-        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+        with mock.patch.object(fallback_policy, "sync_device", side_effect=fake_sync):
             result = scanner.process_device(
                 "dev2",
                 "Device 2",
@@ -85,7 +87,7 @@ class ScanTests(unittest.TestCase):
                 return [release('7.7.7', '2026-03-09', 'fallback list')]
             return []
 
-        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+        with mock.patch.object(fallback_policy, "sync_device", side_effect=fake_sync):
             result = scanner.process_device(
                 "dev-list",
                 "Device List",
@@ -121,7 +123,7 @@ class ScanTests(unittest.TestCase):
                 return [release('5.0.0', '2026-03-06', 'fallback 2')]
             return []
 
-        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+        with mock.patch.object(fallback_policy, "sync_device", side_effect=fake_sync):
             result = scanner.process_device(
                 "dev3",
                 "Device 3",
@@ -167,23 +169,23 @@ class ScanTests(unittest.TestCase):
         )
         for reason in reasons:
             with self.subTest(reason=reason):
-                self.assertFalse(ffd.should_fail_on_source_regression("error", reason))
+                self.assertFalse(should_fail_on_source_regression("error", reason))
 
     def test_strict_regression_still_fails_parser_regressions(self) -> None:
         self.assertTrue(
-            ffd.should_fail_on_source_regression(
+            should_fail_on_source_regression(
                 "no_entries",
                 "no firmware entries parsed",
             )
         )
         self.assertTrue(
-            ffd.should_fail_on_source_regression(
+            should_fail_on_source_regression(
                 "guardrail_rejected",
                 "guardrail: parser returned an older latest release date than current stored data",
             )
         )
         self.assertTrue(
-            ffd.should_fail_on_source_regression(
+            should_fail_on_source_regression(
                 "error",
                 "parser exploded",
             )
