@@ -319,7 +319,9 @@ the current run and requires no new requests, services, secrets or runner cache.
 - **Manual checks** use the verification timestamp on the selected source.
   Review is recommended after 30 days, overdue after 60 and marked for attention
   after 90. Missing or invalid dates on manual fallbacks require review.
-  A successful scan does not renew a manual verification.
+  A successful scan does not renew a manual verification. For the first 30 days,
+  the tracker counts the verified device as healthy and keeps the automatic
+  failure in its details. It returns to Needs attention when review is due.
 - **Apple** compares the latest stable iOS, macOS and watchOS versions from the
   public asset catalogue and developer RSS feed. If one feed was unavailable or
   had no matching stable entry, the comparison is marked unavailable.
