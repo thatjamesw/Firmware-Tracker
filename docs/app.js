@@ -6,6 +6,31 @@ function escapeHtml(value) {
     .replaceAll('"', "&quot;");
 }
 
+function sourceChecks(deviceId) {
+  const health = TRACKER_CONFIG.source_sync_status?.device_health?.[deviceId];
+  if (!health?.source_health?.length) return "";
+  const labels = {
+    ok: "Checked", ok_empty: "No firmware published", not_listed: "No listing",
+    no_entries: "No result", error: "Failed", transient_error: "Temporarily unavailable",
+    guardrail_rejected: "Needs review"
+  };
+  const verification = {confirmed: "Versions agree", conflict: "Versions disagree", unavailable: "Verification unavailable"};
+  const comparison = health.source_health.find(source => source.comparison === health.verification && source.comparison);
+  const compared = formatUtcAsLocalDateTime(comparison?.checked_utc);
+  const status = verification[health.verification];
+  const rows = health.source_health.map(source => {
+    const endpoint = source.index === 0 ? "Primary" : `Backup ${source.index}`;
+    const provider = source.type === "epson_japan_firmware" ? "Epson Japan"
+      : source.type === "epson_downloads" ? "Epson EU" : endpoint;
+    const used = source.index === health.selected_index ? " · Selected" : "";
+    const checked = formatUtcAsLocalDateTime(source.checked_utc);
+    return `<li><span>${provider}${used}</span><span>${escapeHtml(labels[source.status] || "Unknown")}</span>
+      <time>${escapeHtml(checked || "Date unavailable")}</time></li>`;
+  });
+  return `<section class="source-checks" aria-label="Source checks"><h3>Source checks</h3>
+    ${status ? `<p>${escapeHtml(status)}${compared ? " · " + escapeHtml(compared) : ""}</p>` : ""}<ul>${rows.join("")}</ul></section>`;
+}
+
 function initSourceBanner() {
   const banner = document.getElementById("source-banner");
   const text = document.getElementById("source-banner-text");
@@ -50,8 +75,27 @@ function initSourceBanner() {
 }
 
 
-const uiState = {rows: [], unseen: new Set(), query: "", category: "", unseenOnly: true, sortKey: "category", sortDir: "asc"};
+const uiState = {rows: [], unseen: new Set(), query: "", category: "", view: "unseen", attention: new Set(), sortKey: "category", sortDir: "asc"};
 let returnFocusId = "";
+
+function updateViews() {
+  const now = Date.now();
+  const attention = uiState.rows.filter(row => sourceFreshness(row.deviceId, now).warning);
+  uiState.attention = new Set(attention.map(row => row.deviceId));
+  const counts = {
+    unseen: uiState.unseen.size, all: uiState.rows.length,
+    checked: uiState.rows.length - attention.length, attention: attention.length
+  };
+  for (const button of document.querySelectorAll("[data-view]")) {
+    const key = button.dataset.view;
+    const count = counts[key];
+    button.querySelector("span").textContent = count;
+    button.setAttribute("aria-pressed", String(key === uiState.view));
+    button.classList.toggle("needs-review", key === "attention" && count > 0);
+    button.disabled = (key === "attention" || key === "checked") && count === 0;
+  }
+  return counts[uiState.view];
+}
 
 function updateFirmwareStatus() {
   const count = uiState.unseen.size;
@@ -104,6 +148,7 @@ function renderModal(deviceId, deviceName, releases) {
     <p class="source-detail${freshness.warning ? " source-warning" : ""}">${escapeHtml(freshness.detail)}</p>
     ${latest ? releaseMarkup(latest, true) : '<p>No published firmware yet. This device is being tracked.</p>'}
     ${older.length ? `<details class="older-releases"><summary>Older releases (${older.length})</summary>${older.map(rel => releaseMarkup(rel)).join("")}</details>` : ""}
+    ${sourceChecks(deviceId)}
     <p class="device-id">Device ID: <code>${escapeHtml(deviceId)}</code></p>`;
   document.getElementById("mark-device-seen")?.addEventListener("click", event => {
     markDeviceSeen(deviceId);
@@ -117,11 +162,10 @@ function renderModal(deviceId, deviceName, releases) {
 }
 
 function renderTable() {
-  const total = uiState.unseenOnly ? uiState.unseen.size : uiState.rows.length;
-  const showDailySignal = uiState.unseenOnly && total === 0;
+  const total = updateViews();
+  const showDailySignal = uiState.view === "unseen" && total === 0;
   document.getElementById("device-list").hidden = showDailySignal;
   document.getElementById("daily-signal").hidden = !showDailySignal;
-  document.getElementById("toggle-device-view").textContent = uiState.unseenOnly ? "All devices" : "Unseen releases only";
   if (showDailySignal) {
     tuneSignal();
     return;
@@ -213,19 +257,25 @@ function initApp() {
   document.getElementById("device-search").addEventListener("input", event => {uiState.query = event.target.value; renderTable();});
   categorySelect.addEventListener("change", event => {uiState.category = event.target.value; renderTable();});
   initSignalControls();
-  const toggleView = document.getElementById("toggle-device-view");
-  toggleView.addEventListener("click", () => {
-    uiState.unseenOnly = !uiState.unseenOnly;
-    renderTable();
-  });
+  const allDevices = document.getElementById("toggle-device-view");
+  function resetFilters() {
+    uiState.query = uiState.category = "";
+    document.getElementById("device-search").value = "";
+    categorySelect.value = "";
+  }
+  for (const button of document.querySelectorAll("[data-view]")) {
+    button.addEventListener("click", () => {
+      uiState.view = button.dataset.view;
+      resetFilters();
+      renderTable();
+    });
+  }
   document.getElementById("sort-order").addEventListener("change", event => {
     [uiState.sortKey, uiState.sortDir] = event.target.value.split(":");
     renderTable();
   });
   document.getElementById("clear-filters").addEventListener("click", () => {
-    uiState.query = uiState.category = "";
-    document.getElementById("device-search").value = "";
-    categorySelect.value = "";
+    resetFilters();
     renderTable();
     document.getElementById("device-search").focus();
   });
@@ -234,7 +284,7 @@ function initApp() {
     uiState.unseen.clear();
     updateFirmwareStatus();
     renderTable();
-    toggleView.focus();
+    allDevices.focus();
   });
   const modal = document.getElementById("modal");
   document.getElementById("close-modal").addEventListener("click", () => modal.close());
@@ -255,7 +305,7 @@ function initApp() {
   });
   modal.addEventListener("close", () => {
     document.body.classList.remove("dialog-open");
-    const fallback = document.getElementById("device-list").hidden ? toggleView : document.getElementById("device-search");
+    const fallback = document.getElementById("device-list").hidden ? allDevices : document.getElementById("device-search");
     (document.getElementById(returnFocusId) || fallback).focus();
   });
   updateFirmwareStatus();

@@ -218,6 +218,10 @@ function sourceFreshness(deviceId, now = Date.now()) {
     return {warning: true, label: "Fallback in use",
       detail: `Last successful check: ${checked}. Primary failed ${primary.consecutive_failures} consecutive checks. ${primary.reason}`};
   }
+  if (!failed && !missing && !overdue && health?.verification === "unavailable") {
+    return {warning: true, label: "Verification unavailable",
+      detail: `Last successful check: ${checked}. The second source could not confirm this release.`};
+  }
   if (health?.verification === "conflict") {
     return {warning: true, label: "Sources disagree", detail: health.last_error_reason};
   }
@@ -262,7 +266,9 @@ function filteredRows(rows, state) {
   return rows.filter(row =>
     (!query || `${row.deviceName} ${row.category}`.toLowerCase().includes(query)) &&
     (!state.category || row.categoryId === state.category) &&
-    (!state.unseenOnly || state.unseen.has(row.deviceId))
+    (state.view !== "unseen" || state.unseen.has(row.deviceId)) &&
+    (state.view !== "attention" || state.attention.has(row.deviceId)) &&
+    (state.view !== "checked" || !state.attention.has(row.deviceId))
   );
 }
 
