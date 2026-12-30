@@ -147,8 +147,8 @@
         "fallback_sources": [
           {
             "type": "static",
-            "page_url": "https://www.atomos.com/product-support/",
-            "manual_verified_utc": "2026-09-28T10:16:00Z",
+            "page_url": "https://www.atomos.com/product-support/?parent=ninja&product=ninjav",
+            "manual_verified_utc": "2026-12-30T18:01:05Z",
             "release": {
               "version": "11.19.00",
               "released_time": "2026-09-11",
@@ -160,7 +160,7 @@
               "evidence": {
                 "type": "atomos_manual_verification",
                 "text": "Ninja V Current Firmware AtomOS 11.19.00",
-                "source_url": "https://www.atomos.com/product-support/"
+                "source_url": "https://www.atomos.com/product-support/?parent=ninja&product=ninjav"
               },
               "confidence": 0.82
             }
@@ -570,7 +570,7 @@
             }
           ],
           "selected_index": 1,
-          "manual_verified_utc": "2026-09-28T10:16:00Z"
+          "manual_verified_utc": "2026-12-30T18:01:05Z"
         },
         "bambu_p1s": {
           "vendor": "bambu",
@@ -1965,7 +1965,7 @@
           "evidence": {
             "type": "atomos_manual_verification",
             "text": "Ninja V Current Firmware AtomOS 11.19.00",
-            "source_url": "https://www.atomos.com/product-support/"
+            "source_url": "https://www.atomos.com/product-support/?parent=ninja&product=ninjav"
           },
           "confidence": 0.82
         },

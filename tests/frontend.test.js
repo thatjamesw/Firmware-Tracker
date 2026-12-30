@@ -81,7 +81,7 @@ test('manual fallback shows its verification date without claiming a fresh sourc
   }};
   const freshness = ctx.sourceFreshness('atomos_ninja_v', Date.parse('2026-09-28T12:00:00Z'));
   assert.equal(freshness.label, 'Manually verified');
-  assert.equal(freshness.warning, true);
+  assert.equal(freshness.warning, false);
   assert.ok(freshness.detail.includes('HTTP 403'));
   assert.ok(freshness.detail.includes('Official version verified:'));
 });
@@ -205,4 +205,25 @@ test('checked and attention views partition visible devices and preserve categor
   assert.deepEqual(ctx.filteredRows(rows, {...state, view:'checked'}).map(r=>r.deviceId), ['b']);
   assert.deepEqual(ctx.filteredRows(rows, {...state, view:'attention'}).map(r=>r.deviceId), ['a']);
   assert.equal(ctx.filteredRows(rows, {...state, view:'unseen', unseen:new Set()}).length, 0);
+});
+
+
+test('a verified manual fallback is informational until its next review is due', () => {
+  const ctx = app();
+  const now = Date.parse('2026-12-30T18:00:00Z');
+  const rows = [{deviceId:'ninja'}];
+  const ninja = {status:'manual_fallback', last_error_reason:'HTTP 403. Check manually.'};
+  ctx.TRACKER_CONFIG.source_sync_status = {device_health:{ninja}};
+  for (const age of [0, 29, 30, 60, 90, -1, null]) {
+    ninja.manual_verified_utc = age == null ? 'invalid' : new Date(now - age * 86400000).toISOString();
+    const due = age == null || age < 0 || age >= 30;
+    const check = ctx.sourceFreshness('ninja', now);
+    const summary = ctx.sourceCoverage(rows, now);
+    assert.equal(check.warning, due);
+    assert.equal(summary.warning, due);
+    if (!due) {
+      assert.equal(summary.text, '1 manually verified');
+      assert.doesNotMatch(check.detail, /check manually/i);
+    }
+  }
 });

@@ -6,13 +6,13 @@ const now = '2026-12-30T12:00:00Z';
 
 test.use({timezoneId: 'America/Los_Angeles'});
 
-async function openTracker(page, {url = listing, status = 'ok_empty', issues = []} = {}) {
+async function openTracker(page, {url = listing, status = 'ok_empty', issues = [], verified = '2026-09-28T12:00:00Z'} = {}) {
   await page.clock.setFixedTime(new Date(now));
   const healthy = {status:'ok', last_success_utc:now};
   const health = {
     sony: {...healthy, status, selected_index:1, source_health:[{index:0, status:'not_listed', consecutive_failures:0}]},
     epson: {...healthy, selected_index:1, source_health:[{index:0, status:'not_listed', consecutive_failures:0}]},
-    ninja: {status:'manual_fallback', manual_verified_utc:'2026-09-28T12:00:00Z', last_error_reason:'HTTP 403'}
+    ninja: {status:'manual_fallback', manual_verified_utc:verified, last_error_reason:'HTTP 403'}
   };
   const config = {device_download_pages:{epson:support}, source_sync_status:{
     last_run_utc:now, device_health:health, issues, max_issue_streak_days:3
@@ -68,4 +68,16 @@ test('invalid evidence cannot replace the official link and failed checks never 
   await expect(page.locator('tbody a')).toHaveAttribute('href', support);
   await page.locator('#history-epson').click();
   await expect(page.getByRole('dialog').getByRole('link')).toHaveAttribute('href',support);
+});
+
+test('a current manual check clears attention while retaining the blocked source in details', async ({page}) => {
+  await openTracker(page, {verified:now});
+  await expect(page.getByRole('button',{name:'Needs attention 0'})).toBeDisabled();
+  const coverage = page.locator('#firmware-status-coverage');
+  await expect(coverage).toContainText('1 manually verified');
+  await expect(coverage).not.toHaveClass(/source-warning/);
+  await page.getByRole('button',{name:'Healthy 3'}).click();
+  await page.getByRole('button',{name:'Atomos Ninja V', exact:true}).click();
+  await expect(page.getByRole('dialog')).toContainText('HTTP 403');
+  await expect(page.getByRole('dialog')).toContainText('Official version verified');
 });

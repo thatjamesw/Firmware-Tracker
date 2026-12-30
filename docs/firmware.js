@@ -98,10 +98,14 @@ function sourceFreshness(deviceId, now = Date.now()) {
   if (manual) {
     const days = Math.floor((now - Date.parse(health.manual_verified_utc)) / 86400000);
     const verified = formatUtcAsLocalDateTime(health.manual_verified_utc || "");
-    const review = !Number.isFinite(days) || days < 0 ? "Review required"
-      : days >= 90 ? "Attention required" : days >= 60 ? "Review overdue"
-      : days >= 30 ? "Review recommended" : "Manually verified";
     const reason = health.last_error_reason || "Automatic source check unavailable";
+    if (days >= 0 && days < 30) {
+      const info = /HTTP 403/.test(reason) ? "Automatic checks are blocked (HTTP 403)." : reason;
+      return {warning: false, label: "Manually verified", age: days,
+        detail: `Official version verified: ${verified}. ${info} Automatic checks will continue.`};
+    }
+    const review = !Number.isFinite(days) || days < 0 ? "Review required"
+      : days >= 90 ? "Attention required" : days >= 60 ? "Review overdue" : "Review recommended";
     return {
       warning: true,
       label: review,
@@ -131,13 +135,17 @@ function sourceFreshness(deviceId, now = Date.now()) {
 }
 
 function sourceCoverage(rows, now = Date.now()) {
-  const counts = {overdue: 0, failed: 0, missing: 0};
+  const counts = {overdue: 0, failed: 0, missing: 0, verified: 0};
   const reviews = [];
   const recentChecks = [];
   for (const row of rows) {
     const {timestamp, manual, failed, missing, overdue} = sourceState(row.deviceId, now);
     if (manual) {
-      const {label, age} = sourceFreshness(row.deviceId, now);
+      const {label, age, warning} = sourceFreshness(row.deviceId, now);
+      if (!warning) {
+        counts.verified += 1;
+        continue;
+      }
       const elapsed = age == null ? "Manual check date unavailable" : `Manual check ${age} ${age === 1 ? "day" : "days"} ago`;
       reviews.push(`${row.deviceName || row.deviceId} · ${label} · ${elapsed}`);
       continue;
@@ -158,6 +166,7 @@ function sourceCoverage(rows, now = Date.now()) {
   if (counts.overdue) parts.push(`${counts.overdue} check${counts.overdue === 1 ? "" : "s"} overdue`);
   if (counts.failed) parts.push(`${counts.failed} check${counts.failed === 1 ? "" : "s"} failed`);
   if (counts.missing) parts.push(`${counts.missing} not checked yet`);
+  if (counts.verified) parts.push(`${counts.verified} manually verified`);
   parts.push(...reviews);
   return {text: parts.join(" · ") || "No devices checked", warning: Boolean(counts.overdue || counts.failed || counts.missing || reviews.length)};
 }
