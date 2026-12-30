@@ -24,6 +24,13 @@ def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: 
         "last_error_type": "" if healthy else status,
         "last_error_reason": "" if healthy else str(result.get("reason") or ""),
     }
+    if result.get("source_health"):
+        health["source_health"] = result["source_health"]
+        health["selected_index"] = result["used_source_index"]
+        if result.get("conflicting_sources"):
+            health["conflicting_sources"] = result["conflicting_sources"]
+        if result.get("verification"):
+            health["verification"] = result["verification"]
     used_source = result.get("used_source")
     if healthy and result.get("used_fallback") and vendor == "static" and isinstance(used_source, dict):
         health.update(

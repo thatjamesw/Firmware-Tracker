@@ -219,7 +219,16 @@ function sourceFreshness(deviceId, now = Date.now()) {
       detail: `${verified ? `Official version verified: ${verified}${days >= 0 ? ` (${days} days ago)` : ""}. ` : ""}${reason} Automatic updates will resume when the source is accessible.`
     };
   }
+  const primary = health?.source_health?.find(source => source.index === 0);
+  const fallback = health?.selected_index > 0 && primary?.consecutive_failures > 0;
   const checked = formatUtcAsLocalDateTime(health?.last_success_utc);
+  if (!failed && !missing && !overdue && fallback) {
+    return {warning: true, label: "Fallback in use",
+      detail: `Last successful check: ${checked}. Primary failed ${primary.consecutive_failures} consecutive checks. ${primary.reason}`};
+  }
+  if (health?.verification === "conflict") {
+    return {warning: true, label: "Sources disagree", detail: health.last_error_reason};
+  }
   return {
     warning: missing || overdue || failed,
     label: missing ? "Not checked yet" : overdue ? "Check overdue" : failed ? "Source issue" : "",

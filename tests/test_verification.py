@@ -1,0 +1,80 @@
+import sys
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import fetch_firmware_details as scan
+from discovery import review_scan
+from health import build_sync_status
+from tests.release_fixture import release
+from validate_data import validate_payload_schema
+
+
+def releases(version):
+    return [release(version, "2026-01-01", "")]
+
+
+class VerificationTests(unittest.TestCase):
+    def setUp(self):
+        self.backup = {"type": "dji_downloads", "url": "https://www.dji.com/backup"}
+        self.source = dict(self.backup, url="https://www.dji.com/main", fallback_source=self.backup)
+        self.prior = {}
+
+    def check(self, *responses, day=1):
+        stamp = f"2026-12-{day:02}T10:00:00Z"
+        with patch.object(scan, "utc_now", return_value=stamp), patch.object(
+            scan, "sync_device", side_effect=responses
+        ) as handler:
+            result = scan.process_device("cam", "Camera", self.source, 1, current=releases("1.0"),
+                                         prior_health=self.prior)
+        self.assertEqual(handler.call_count, len(responses))
+        status = build_sync_status([result], {"device_health": {"cam": self.prior}})
+        self.prior = status["device_health"]["cam"]
+        validate_payload_schema({"sources": {"device_sources": {"cam": self.source}, "sync_status": status},
+                                 "categories": {"a": {"title": "A", "devices": {"cam": "Camera"}}},
+                                 "firmware_index": {"cam": {"releases": releases("1.0")}}})
+        return result, status
+
+    def test_weekly_refresh_and_early_version_change(self):
+        self.check(releases("1.0"), releases("1.0"))
+        self.check(releases("1.0"), day=7)
+        self.assertIn("12-01", self.prior["source_health"][1]["checked_utc"])
+        self.check(releases("1.0"), releases("1.0"), day=8)
+        self.assertIn("12-08", self.prior["source_health"][1]["checked_utc"])
+        self.check(releases("2.0"), releases("2.0"), day=9)
+        self.assertEqual(self.prior["verification"], "confirmed")
+
+    def test_conflict_blocks_publication_until_resolved(self):
+        result, _ = self.check(releases("2.0"), releases("1.0"))
+        self.assertEqual(result["status"], "guardrail_rejected")
+        self.assertEqual([s["status"] for s in self.prior["source_health"]], ["ok", "ok"])
+        self.check(releases("2.0"), TimeoutError(), day=2)
+        self.assertEqual(self.prior["verification"], "conflict")
+        self.check(TimeoutError(), TimeoutError(), day=3)
+        self.assertEqual(self.prior["verification"], "conflict")
+        self.check(releases("2.0"), releases("2.0"), day=4)
+        self.assertEqual(self.prior["status"], "ok")
+
+    def test_stale_primary_and_unavailable_secondary(self):
+        self.check(releases("1.0"), TimeoutError())
+        self.assertEqual(self.prior["status"], "ok")
+        self.assertEqual(self.prior["verification"], "unavailable")
+        self.check(releases("1.0"), releases("2.0"), day=9)
+        self.assertEqual(self.prior["verification"], "conflict")
+
+    def test_streaks_are_independent_and_reset_after_recovery(self):
+        for day in range(1, 4):
+            result, status = self.check(TimeoutError(), releases("1.0"), day=day)
+        self.assertEqual(self.prior["consecutive_failures"], 0)
+        self.assertIn("3 consecutive", str(review_scan([result], status, {}, {"cam": "Camera"})))
+        self.check(releases("1.0"), releases("1.0"), day=4)
+        self.assertEqual(self.prior["source_health"][0]["consecutive_failures"], 0)
+        self.source["url"] += "/replacement"
+        self.check(TimeoutError(), releases("1.0"), day=5)
+        self.assertEqual(self.prior["source_health"][0]["consecutive_failures"], 1)
+
+    def test_fragments_cannot_corroborate_the_same_endpoint(self):
+        self.backup["url"] = self.source["url"] + "#notes"
+        self.check(releases("1.0"))
+        self.assertNotIn("verification", self.prior)

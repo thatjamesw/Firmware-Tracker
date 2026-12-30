@@ -285,10 +285,18 @@ def compare_cached_feeds(source: dict) -> str:
     rss = cached_response(RSS_URL)
     if catalogue is None or rss is None:
         return "Apple comparison unavailable: both feeds required"
-    assets = resolve_release_candidates(lookup_candidates(catalogue, source), source)
+    candidates = lookup_candidates(catalogue, source)
+    assets = resolve_release_candidates(candidates, source)
     news = resolve_release_candidates(rss_candidates(rss, kind), source)
     if not assets or not news:
         return "Apple comparison unavailable: missing stable release"
     left, right = assets[0]["version"], news[0]["version"]
     label = "Corroborated" if compare_versions(left, right) == 0 else "Conflict"
-    return f"{label}: Apple catalogue {left}, developer RSS {right}"
+    message = f"{label}: Apple catalogue {left}, developer RSS {right}"
+    if label == "Corroborated":
+        builds = {c["evidence"]["text"].split()[-1] for c in candidates
+                  if c["version"] == left and re.search(r" [0-9]+[A-Z][0-9]+$", c["evidence"]["text"])}
+        rss_build = news[0]["evidence"]["text"].split()[-1].strip("()")
+        if builds and rss_build not in builds:
+            message += f" (builds differ: catalogue {', '.join(sorted(builds))}, RSS {rss_build})"
+    return message

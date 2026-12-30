@@ -193,6 +193,24 @@
       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})$"
     },
     "optionalTimestamp": {"anyOf": [{"const": ""}, {"$ref": "#/$defs/timestamp"}]},
+    "verification": {"enum": ["confirmed", "conflict", "unavailable"]},
+    "sourceHealth": {
+      "type": "object",
+      "properties": {
+        "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "index": {"type": "integer", "minimum": 0},
+        "type": {"$ref": "#/$defs/text"},
+        "status": {"$ref": "#/$defs/deviceHealth/properties/status"},
+        "checked_utc": {"$ref": "#/$defs/timestamp"},
+        "last_success_utc": {"$ref": "#/$defs/optionalTimestamp"},
+        "consecutive_failures": {"type": "integer", "minimum": 0},
+        "version": {"type": "string"},
+        "reason": {"type": "string", "maxLength": 200},
+        "comparison": {"$ref": "#/$defs/verification"}
+      },
+      "required": ["id", "index", "type", "status", "checked_utc", "last_success_utc", "consecutive_failures", "version", "reason"],
+      "additionalProperties": false
+    },
     "deviceHealth": {
       "type": "object",
       "properties": {
@@ -214,6 +232,13 @@
         "last_error_type": {"type": "string"},
         "last_error_reason": {"type": "string"},
         "manual_verified_utc": {"$ref": "#/$defs/optionalTimestamp"},
+        "source_health": {"type": "array", "items": {"$ref": "#/$defs/sourceHealth"}},
+        "conflicting_sources": {
+          "type": "array", "minItems": 2, "maxItems": 2, "uniqueItems": true,
+          "items": {"$ref": "#/$defs/sourceHealth/properties/id"}
+        },
+        "selected_index": {"type": "integer", "minimum": 0},
+        "verification": {"$ref": "#/$defs/verification"},
         "firmware_fingerprint": {
           "type": "object",
           "properties": {"digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, "version": {"$ref": "#/$defs/text"}},

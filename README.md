@@ -265,6 +265,21 @@ The real Pocket 4P PDF fixture checks actual pypdf extraction offline.
 Atomos upload-month paths are no longer presented as exact release dates. An
 explicit unknown date stays unknown when historical metadata is merged.
 
+## Secondary verification
+
+A full scan records each attempted live endpoint in `device_health.source_health`.
+The index is zero for the primary. Each record has its own check time, success time,
+version and failure count. Unused endpoints retain their previous check times.
+Three consecutive primary failures trigger review even when a fallback works.
+
+On the first scan, on a version change, and after seven days, the scanner checks
+the first distinct, unused live alternative within the existing device budget.
+Use the endpoint timestamps to distinguish a saved comparison from a fresh one.
+A disagreement holds the stored release and triggers another check on the next scan.
+An unavailable optional check alone does not block a release. Static entries
+never corroborate a version. Different Apple build identifiers for the same
+version are diagnostic because builds can vary by hardware.
+
 ## Firmware discovery checks
 
 After the normal scan, the **Discovery (advisory)** section in the Actions job

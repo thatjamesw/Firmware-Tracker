@@ -165,7 +165,8 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         if not category_id:
             raise ValueError("Category must contain letters or numbers")
         current = updated["firmware_index"].get(device_id, {}).get("releases", [])
-        result = checker(device_id, name, source, 20, current=current)
+        prior = updated["sources"].get("sync_status", {}).get("device_health", {}).get(device_id, {})
+        result = checker(device_id, name, source, 20, current=current, prior_health=prior)
         if result["status"] not in {"ok", "ok_empty"}:
             raise ValueError(f"Source check failed ({result['status']}): {result['reason']}. No files changed.")
         accepted, reason, releases = prepare_release_update(current, result["releases"], result.get("used_source", source), result["status"])
