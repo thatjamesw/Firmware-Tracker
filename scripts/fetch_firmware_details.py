@@ -17,7 +17,8 @@ from typing import Any, NotRequired, TypedDict
 from jsonschema import ValidationError
 from validate_data import DATA_FILE, list_tracked_devices, parse_data, validate_data
 
-from health import build_sync_status
+from health import build_sync_status, utc_now
+from verification import check_sources, configured_sources, version
 from discovery import review_scan
 from sources import SOURCE_VENDOR, SYNC_HANDLERS
 from network import (
@@ -55,6 +56,9 @@ class ScanResult(TypedDict):
     used_fallback: NotRequired[bool]
     previous_attempts: NotRequired[list[Attempt]]
     fallback_reason: NotRequired[str]
+    source_health: NotRequired[list[dict]]
+    verification: NotRequired[str]
+    conflicting_sources: NotRequired[list[str]]
     timing: NotRequired[dict[str, float]]
 
 
@@ -113,10 +117,16 @@ def process_device(
     debug_devices: set[str] | None = None,
     budget: float = 120,
     current: list[dict[str, Any]] | None = None,
+    prior_health: dict | None = None,
 ) -> ScanResult:
     started = time.monotonic()
     with fetch_budget(budget):
-        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current)
+        observed = []
+        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current, observed)
+        if prior_health is not None and source:
+            def probe(alternate):
+                return _process_device(device_id, device_name, alternate, timeout)
+            check_sources(result, configured_sources(source), observed, current or [], prior_health, utc_now(), probe)
         elapsed = time.monotonic() - started
         fetch_elapsed = device_fetch_seconds()
     result["timing"] = {
@@ -135,6 +145,7 @@ def _process_device(
     verbose: bool = False,
     debug_devices: set[str] | None = None,
     current: list[dict[str, Any]] | None = None,
+    observed: list | None = None,
 ) -> ScanResult:
     debug_enabled = verbose or (bool(debug_devices) and device_id in (debug_devices or set()))
     debug_prefix = f"[debug {device_id}]"
@@ -150,17 +161,7 @@ def _process_device(
             "vendor": "unknown",
         }
 
-    attempts: list[dict[str, Any]] = [source]
-    fallback_sources = source.get("fallback_sources")
-    if isinstance(fallback_sources, list):
-        for item in fallback_sources:
-            if isinstance(item, dict):
-                attempts.append(item)
-    else:
-        fallback_source = source.get("fallback_source")
-        if isinstance(fallback_source, dict):
-            attempts.append(fallback_source)
-
+    attempts = configured_sources(source)
     last_result: ScanResult | None = None
     allowed_empty_result: ScanResult | None = None
     undated_sony: ScanResult | None = None
@@ -195,6 +196,8 @@ def _process_device(
             "used_source_index": idx,
             "previous_attempts": previous_attempts.copy(),
         }
+        if observed is not None:
+            observed.append(result)
         try:
             releases = sync_device(device_name, candidate_for_run, timeout)
             validate_releases(releases, candidate_for_run)
@@ -307,6 +310,7 @@ def main() -> int:
     sources_block = payload.setdefault("sources", {})
 
     updated_devices: list[str] = []
+    metadata_changes = []
     skipped_devices: list[str] = []
     regressions: list[str] = []
 
@@ -324,6 +328,7 @@ def main() -> int:
                     debug_devices,
                     args.device_budget,
                     firmware_index.get(device_id, {}).get("releases", []),
+                    sources_block.get("sync_status", {}).get("device_health", {}).get(device_id, {}),
                 )
             )
 
@@ -354,7 +359,10 @@ def main() -> int:
                 result["reason"] = reason = guard_reason
             elif releases != firmware_index.get(device_id, {}).get("releases", []):
                 firmware_index[device_id] = {"releases": releases}
-                updated_devices.append(device_id)
+                if version(current) == version(releases):
+                    metadata_changes.append(device_id)
+                else:
+                    updated_devices.append(device_id)
 
         processed_results.append(result)
         if status not in {"ok", "ok_empty"}:
@@ -375,6 +383,9 @@ def main() -> int:
         print("Updated devices:", ", ".join(updated_devices))
     else:
         print("No firmware updates found from configured official sources.")
+
+    if metadata_changes:
+        print("History or metadata only:", ", ".join(metadata_changes))
 
     if skipped_devices:
         print("Skipped devices:")
@@ -404,7 +415,7 @@ def main() -> int:
             )
 
     strict_failure = bool(regressions and args.fail_on_regression)
-    should_write = bool(updated_devices) or prior_sync_status != sync_status
+    should_write = bool(updated_devices or metadata_changes) or prior_sync_status != sync_status
 
     validate_data(payload)
     if should_write and not args.dry_run and not strict_failure:
@@ -415,6 +426,7 @@ def main() -> int:
         "elapsed_seconds": round(time.monotonic() - scan_started, 3),
         "fetch": fetch_metrics(),
         "discovery": discovery,
+        "metadata_changes": metadata_changes,
         "discovery_seconds": review_seconds,
         "devices": {r["device_id"]: r.get("timing", {}) for r in processed_results},
     }

@@ -92,6 +92,15 @@ class DiscoveryTests(unittest.TestCase):
             self.assertEqual(result["releases"][0]["version"], "27.1")
             self.assertEqual(network.fetch_metrics()["requests"], 2)
 
+    def test_apple_build_difference_is_diagnostic(self):
+        catalogue = {"PublicAssetSets": {"iOS": [{"ProductVersion": "27.1", "Build": "24A2",
+                     "SupportedDevices": ["iPhone1,1"], "PostingDate": "2026-01-01"}]}}
+        rss = (b"<rss><channel><item><title>iOS 27.1 (24A1)</title>"
+               b"<pubDate>Mon, 14 Dec 2026 10:00:00 PST</pubDate></item></channel></rss>")
+        with patch.object(apple, "cached_response", side_effect=[json.dumps(catalogue).encode(), rss]):
+            message = apple.compare_cached_feeds(self.sources["apple_ios"])
+        self.assertIn("builds differ: catalogue 24A2, RSS 24A1", message)
+
     def test_unparseable_second_feed_is_advisory(self):
         with patch.object(apple, "cached_response", return_value=b"bad"):
             status, message = self.review({"device_id": "device", "vendor": "apple", "status": "ok",

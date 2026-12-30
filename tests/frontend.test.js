@@ -187,3 +187,16 @@ test('manual verification age escalates even when automatic checks keep running'
     if (days >= 0) assert.ok(state.detail.includes(days + ' days ago'));
   }
 });
+
+test('a successful fallback can surface degraded primary health and disagreements', () => {
+  const ctx = app();
+  const health = {status: 'ok', selected_index: 1, last_success_utc: '2026-12-30T08:00:00Z',
+    source_health: [{index: 0, consecutive_failures: 4, reason: 'Timeout'}]};
+  ctx.TRACKER_CONFIG.source_sync_status = {device_health: {lens: health}};
+  const state = () => ctx.sourceFreshness('lens', Date.parse('2026-12-30T09:00:00Z'));
+  assert.equal(state().label, 'Fallback in use');
+  assert.match(state().detail, /4 consecutive/);
+  Object.assign(health, {status: 'guardrail_rejected', verification: 'conflict', last_error_reason: 'Mismatch'});
+  assert.equal(state().label, 'Sources disagree');
+  assert.equal(state().detail, 'Mismatch');
+});
