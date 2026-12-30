@@ -54,20 +54,9 @@ function formatAge(days) {
   return `${years} year${years === 1 ? "" : "s"}`;
 }
 
-const UTC_TO_LOCAL_FORMATTER = (() => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZoneName: "short"
-    });
-  } catch (_err) {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
-  }
-})();
+const UTC_TO_LOCAL_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium", timeStyle: "short"
+});
 
 function formatUtcAsLocalDateTime(utcIsoText) {
   if (!utcIsoText) return "";
@@ -183,7 +172,7 @@ function getSourceIssueSignature(issues) {
 
 const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 const CHECK_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit", month: "2-digit", year: "numeric"
+  dateStyle: "medium"
 });
 
 function sourceState(deviceId, now) {
@@ -208,6 +197,7 @@ function sourceFreshness(deviceId, now = Date.now()) {
     return {
       warning: true,
       label: review,
+      age: Number.isFinite(days) && days >= 0 ? days : null,
       detail: `${verified ? `Official version verified: ${verified}${days >= 0 ? ` (${days} days ago)` : ""}. ` : ""}${reason} Automatic updates will resume when the source is accessible.`
     };
   }
@@ -229,12 +219,15 @@ function sourceFreshness(deviceId, now = Date.now()) {
 }
 
 function sourceCoverage(rows, now = Date.now()) {
-  const counts = {overdue: 0, failed: 0, missing: 0, manual: 0};
+  const counts = {overdue: 0, failed: 0, missing: 0};
+  const reviews = [];
   const recentChecks = [];
   for (const row of rows) {
     const {timestamp, manual, failed, missing, overdue} = sourceState(row.deviceId, now);
     if (manual) {
-      counts.manual += 1;
+      const {label, age} = sourceFreshness(row.deviceId, now);
+      const elapsed = age == null ? "Manual check date unavailable" : `Manual check ${age} ${age === 1 ? "day" : "days"} ago`;
+      reviews.push(`${row.deviceName || row.deviceId} · ${label} · ${elapsed}`);
       continue;
     }
     if (failed) counts.failed += 1;
@@ -253,8 +246,8 @@ function sourceCoverage(rows, now = Date.now()) {
   if (counts.overdue) parts.push(`${counts.overdue} check${counts.overdue === 1 ? "" : "s"} overdue`);
   if (counts.failed) parts.push(`${counts.failed} check${counts.failed === 1 ? "" : "s"} failed`);
   if (counts.missing) parts.push(`${counts.missing} not checked yet`);
-  if (counts.manual) parts.push(`${counts.manual} manually verified`);
-  return {text: parts.join(" · ") || "No devices checked", warning: Boolean(counts.overdue || counts.failed || counts.missing)};
+  parts.push(...reviews);
+  return {text: parts.join(" · ") || "No devices checked", warning: Boolean(counts.overdue || counts.failed || counts.missing || reviews.length)};
 }
 
 function filteredRows(rows, state) {

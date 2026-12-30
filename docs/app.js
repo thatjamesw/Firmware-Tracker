@@ -29,16 +29,16 @@ function initSourceBanner() {
     const deviceName = getDeviceNameById(item.device_id || "");
     const reason = item.reason || item.status || "issue detected";
     const streak = Number(item.streak_days || 0);
-    const streakText = streak > 1 ? ` (${streak} runs)` : "";
+    const streakText = streak > 1 ? ` (${streak} days)` : "";
     return `${vendor} / ${deviceName}: ${reason}${streakText}`;
   });
   const previewText = previewItems.join(" | ");
   const moreCount = issues.length - previewItems.length;
-  const runText = status.last_run_utc ? ` Last check: ${status.last_run_utc}.` : "";
+  const runText = status.last_run_utc ? ` Last check: ${formatUtcAsLocalDateTime(status.last_run_utc)}.` : "";
   const moreText = moreCount > 0 ? ` +${moreCount} more.` : "";
   const maxStreak = Number(status.max_issue_streak_days || 0);
   const prefix = maxStreak >= 3
-    ? "Persistent source issues detected (3+ runs)"
+    ? "Persistent source issues detected (3+ days)"
     : "Source issues detected";
   text.textContent = `${prefix}: ${previewText}.${moreText}${runText} Existing data is still shown.`;
   banner.classList.add("active");
@@ -75,6 +75,26 @@ function markDeviceSeen(deviceId) {
   renderTable();
 }
 
+const releaseDate = new Intl.DateTimeFormat("en-GB", {dateStyle: "medium", timeZone: "UTC"});
+
+function displayReleaseDate(value) {
+  // Firmware dates are calendar dates. A local offset must not move them to yesterday.
+  const stamp = Date.parse(value);
+  return Number.isFinite(stamp) ? releaseDate.format(stamp) : "Date unavailable";
+}
+
+function japanListing(release) {
+  const evidence = release?.evidence;
+  return evidence?.type === "epson_japan_firmware" &&
+    /^https:\/\/www\.epson\.jp\/dl_soft\/readme\/\d+\.htm$/.test(evidence.source_url)
+    ? evidence.source_url : "";
+}
+
+function emptyReleaseLabel(deviceId) {
+  return TRACKER_CONFIG.source_sync_status?.device_health?.[deviceId]?.status === "ok_empty"
+    ? "No firmware published" : "No release recorded";
+}
+
 function releaseMarkup(rel, latest = false) {
   const lines = String(rel.release_note?.en || "").split("\n").map(line => line.trim()).filter(Boolean);
   const note = lines.length && lines.every(line => /^[•-]\s/.test(line))
@@ -83,26 +103,27 @@ function releaseMarkup(rel, latest = false) {
   return `<section class="release-item${latest ? " latest-release" : ""}" aria-label="${latest ? "Latest release" : "Release"} ${escapeHtml(rel.version)}">
     ${latest ? '<span class="section-label">Latest release</span>' : ""}
     <h3 class="release-title">${escapeHtml(rel.version)}${!rel.active ? ' <span class="badge old">Inactive</span>' : ""}</h3>
-    <p class="release-date">${rel.released_time ? `Released ${escapeHtml(rel.released_time)}` : "Release date unknown"}</p>
+    <p class="release-date">${rel.released_time ? `Released ${displayReleaseDate(rel.released_time)}` : "Release date unavailable"}</p>
     ${rel.arb != null && rel.arb !== "" ? `<p>Anti-rollback: ${escapeHtml(rel.arb)}</p>` : ""}
     ${note}
   </section>`;
 }
 
-function renderModal(deviceId, deviceName, releases) {
+function renderModal({deviceId, deviceName, releases, latest}, trigger) {
   const modal = document.getElementById("modal");
   const content = document.getElementById("modal-content");
   const pageUrl = getDeviceDownloadPage(deviceId);
-  const latest = getLatestActiveRelease(releases);
+  const listing = japanListing(latest);
   const older = [...releases].filter(rel => rel !== latest).sort(compareReleasesDesc);
   const freshness = sourceFreshness(deviceId);
   document.getElementById("modal-title").textContent = deviceName;
   content.innerHTML = `<div class="device-actions">
-      ${pageUrl ? `<a class="release-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer">Open official download page <span aria-hidden="true">↗</span></a>` : ""}
+      ${listing ? `<a class="release-link" href="${escapeHtml(listing)}" target="_blank" rel="noopener noreferrer">Epson Japan firmware listing ↗</a>` : ""}
+      ${pageUrl ? `<a class="release-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer">${listing ? "Epson EU support" : "Open official download page"} <span aria-hidden="true">↗</span></a>` : ""}
       ${uiState.unseen.has(deviceId) ? '<button class="primary" id="mark-device-seen">Mark as seen</button>' : ""}
     </div>
     <p class="source-detail${freshness.warning ? " source-warning" : ""}">${escapeHtml(freshness.detail)}</p>
-    ${latest ? releaseMarkup(latest, true) : '<p>No published firmware yet. This device is being tracked.</p>'}
+    ${latest ? releaseMarkup(latest, true) : `<p>${emptyReleaseLabel(deviceId)}. This device is being tracked.</p>`}
     ${older.length ? `<details class="older-releases"><summary>Older releases (${older.length})</summary>${older.map(rel => releaseMarkup(rel)).join("")}</details>` : ""}
     <p class="device-id">Device ID: <code>${escapeHtml(deviceId)}</code></p>`;
   document.getElementById("mark-device-seen")?.addEventListener("click", event => {
@@ -111,7 +132,7 @@ function renderModal(deviceId, deviceName, releases) {
     event.currentTarget.disabled = true;
     document.getElementById("close-modal").focus();
   });
-  returnFocusId = `history-${deviceId}`;
+  returnFocusId = trigger.id;
   modal.showModal();
   document.body.classList.add("dialog-open");
 }
@@ -163,19 +184,19 @@ function renderTable() {
     const tr = document.createElement("tr");
     const unseen = uiState.unseen.has(row.deviceId);
     const freshness = sourceFreshness(row.deviceId);
-    const evidence = row.latest?.evidence;
-    const japan = evidence?.type === "epson_japan_firmware" &&
-      /^https:\/\/www\.epson\.jp\/dl_soft\/readme\/\d+\.htm$/.test(evidence.source_url);
-    const pageUrl = japan ? evidence.source_url : getDeviceDownloadPage(row.deviceId);
+    const japan = japanListing(row.latest);
+    const pageUrl = japan || getDeviceDownloadPage(row.deviceId);
     tr.classList.toggle("row-new", unseen);
     tr.innerHTML = `<td data-label="Category">${escapeHtml(row.category)}</td>
-      <td data-label="Device"><span class="device-name">${escapeHtml(row.deviceName)}</span>${freshness.warning ? `<span class="source-warning" title="${escapeHtml(freshness.detail)}">${escapeHtml(freshness.label)}</span>` : ""}</td>
-      <td data-label="Latest"><span class="latest-version">${escapeHtml(row.latest?.version || "—")}</span>${unseen ? ' <span class="badge new" title="New since last seen" aria-label="New since last seen">New</span>' : ""}</td>
-      <td data-label="Released">${escapeHtml(row.latest?.released_time || "Unknown")}</td>
+      <td data-label="Device"><button class="device-name" id="name-${escapeHtml(row.deviceId)}" aria-haspopup="dialog">${escapeHtml(row.deviceName)}</button>${freshness.warning ? `<span class="source-warning" title="${escapeHtml(freshness.detail)}">${escapeHtml(freshness.label)}</span>` : ""}</td>
+      <td data-label="Latest"><span class="latest-version">${escapeHtml(row.latest?.version || emptyReleaseLabel(row.deviceId))}</span>${unseen ? ' <span class="badge new" title="New since last seen" aria-label="New since last seen">New</span>' : ""}</td>
+      <td data-label="Released">${row.latest ? displayReleaseDate(row.latest.released_time) : "—"}</td>
       <td data-label="Age">${escapeHtml(row.age == null ? "—" : formatAge(row.age))}</td>
-      <td data-label="Source">${pageUrl ? `<a class="release-link source-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Official source for ${escapeHtml(row.deviceName)}">${japan ? "Epson Japan" : "Official"} <span aria-hidden="true">↗</span></a>` : "—"}</td>
+      <td data-label="Source">${pageUrl ? `<a class="release-link source-link" href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${japan ? "Epson Japan" : "Official"} source for ${escapeHtml(row.deviceName)}">${japan ? "Epson Japan" : "Official"} <span aria-hidden="true">↗</span></a>` : "—"}</td>
       <td data-label="Details"><button class="row-action" id="history-${escapeHtml(row.deviceId)}" aria-label="Release details for ${escapeHtml(row.deviceName)}">Details</button></td>`;
-    tr.querySelector("button").addEventListener("click", () => renderModal(row.deviceId, row.deviceName, row.releases));
+    for (const trigger of tr.querySelectorAll("button")) {
+      trigger.addEventListener("click", () => renderModal(row, trigger));
+    }
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
