@@ -6,7 +6,6 @@ import threading
 import time
 import unittest
 import urllib.error
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -17,6 +16,7 @@ from health import build_sync_status
 import network
 import releases as release_rules
 import fetch_firmware_details as ffd
+import scanner
 
 FIXTURES = Path(__file__).parent / 'fixtures'
 
@@ -34,15 +34,15 @@ class FetchTests(unittest.TestCase):
             entered.set()
             self.assertTrue(release.wait(2))
             return b'page'
-        with patch.object(network, '_download', side_effect=download) as request:
-            with ThreadPoolExecutor(3) as pool:
+        with patch.object(network.ScanClient, '_download', side_effect=download) as request:
+            with network.current_client().worker_pool(3) as pool:
                 first = pool.submit(network.fetch_bytes, 'https://example.com/shared', 3)
                 self.assertTrue(entered.wait(2))
                 others = [pool.submit(network.fetch_bytes, 'https://example.com/shared#section', 3) for _ in range(2)]
                 release.set()
                 self.assertEqual([f.result() for f in [first, *others]], [b'page'] * 3)
             self.assertEqual(request.call_count, 1)
-            self.assertEqual(network.fetch_metrics()['cache_hits'], 2)
+            self.assertEqual(network.current_client().fetch_metrics()['cache_hits'], 2)
 
     def test_shared_download_wait_respects_timeout_and_device_budget(self):
         for timeout, budget in [(0.03, 5), (5, 0.03)]:
@@ -55,12 +55,12 @@ class FetchTests(unittest.TestCase):
                     release.wait(2)
                     return b'page'
 
-                with patch.object(network, '_download', side_effect=download) as request:
-                    with ThreadPoolExecutor(1) as pool:
+                with patch.object(network.ScanClient, '_download', side_effect=download) as request:
+                    with network.current_client().worker_pool(1) as pool:
                         owner = pool.submit(network.fetch_bytes, 'https://example.com/shared', 5)
                         try:
                             self.assertTrue(entered.wait(2))
-                            with network.fetch_budget(budget), self.assertRaises(TimeoutError):
+                            with network.current_client().fetch_budget(budget), self.assertRaises(TimeoutError):
                                 network.fetch_bytes('https://example.com/shared', timeout)
                             self.assertFalse(owner.done())
                         finally:
@@ -88,12 +88,12 @@ class FetchTests(unittest.TestCase):
             self.assertEqual(network.fetch_bytes('https://example.com', 5), b'ok')
             sleep.assert_called_once_with(2.0)
             self.assertEqual(request.call_count, 2)
-            self.assertEqual(network.fetch_metrics()['bytes_downloaded'], 2)
-            self.assertEqual(network.fetch_metrics()['retries'], 1)
+            self.assertEqual(network.current_client().fetch_metrics()['bytes_downloaded'], 2)
+            self.assertEqual(network.current_client().fetch_metrics()['retries'], 1)
 
     def test_retry_delay_does_not_exceed_device_budget(self):
         error = urllib.error.HTTPError('https://example.com', 503, 'unavailable', {'Retry-After': '60'}, io.BytesIO())
-        with network.fetch_budget(0.1), patch.object(network.urllib.request, 'urlopen', side_effect=error), patch.object(network.time, 'sleep') as sleep:
+        with network.current_client().fetch_budget(0.1), patch.object(network.urllib.request, 'urlopen', side_effect=error), patch.object(network.time, 'sleep') as sleep:
             with self.assertRaises(TimeoutError):
                 network.fetch_bytes('https://example.com', 5)
             sleep.assert_not_called()
@@ -104,7 +104,7 @@ class FetchTests(unittest.TestCase):
                 network.fetch_bytes('https://example.com', 5)
 
     def test_cache_resets_between_scans(self):
-        with patch.object(network, '_download', return_value=b'ok') as request:
+        with patch.object(network.ScanClient, '_download', return_value=b'ok') as request:
             network.fetch_bytes('https://example.com', 5)
             network.configure_fetch(0, 1)
             network.fetch_bytes('https://example.com', 5)
@@ -123,7 +123,7 @@ class FetchTests(unittest.TestCase):
                 active -= 1
             return io.BytesIO(b'ok')
         with patch.object(network.urllib.request, 'urlopen', side_effect=open_url):
-            with ThreadPoolExecutor(6) as pool:
+            with network.current_client().worker_pool(6) as pool:
                 list(pool.map(lambda i: network.fetch_bytes(f'https://example.com/{i}', 5), range(6)))
         self.assertEqual(peak, 2)
 
@@ -209,8 +209,8 @@ class RobustParserTests(unittest.TestCase):
                 source = {'type': 'dji_downloads', 'url': 'https://example.com/primary', 'fallback_source': fallback}
                 error = urllib.error.HTTPError(fallback['url'], 404, 'Not Found', {}, None)
                 self.addCleanup(error.close)
-                with patch.object(ffd, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
-                    result = ffd._process_device('camera', 'Camera', source, 5)
+                with patch.object(scanner, 'sync_device', side_effect=[TimeoutError('primary timed out'), error]) as sync:
+                    result = scanner.process_device('camera', 'Camera', source, 5)
                 self.assertEqual(sync.call_count, 2)
                 self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
                 self.assertEqual(result['releases'], [])
@@ -296,7 +296,6 @@ class RobustParserTests(unittest.TestCase):
                 atomos.sync_atomos_support({'url': url, 'model': 'Ninja V'}, 5)
 
     def test_atomos_403_uses_verified_manual_fallback_without_claiming_a_live_check(self):
-        from fetch_firmware_details import _process_device
         source = {
             'type': 'atomos_support', 'url': 'https://www.atomos.com/product-support/', 'model': 'Ninja V',
             'fallback_source': {
@@ -308,7 +307,7 @@ class RobustParserTests(unittest.TestCase):
         error = urllib.error.HTTPError(source['url'], 403, 'Forbidden', {}, None)
         self.addCleanup(error.close)
         with patch.object(atomos, 'fetch_bytes', side_effect=error):
-            result = _process_device('atomos_ninja_v', 'Atomos Ninja V', source, 5)
+            result = scanner.process_device('atomos_ninja_v', 'Atomos Ninja V', source, 5)
         self.assertEqual(result['status'], 'ok')
         self.assertEqual(result['releases'][0]['version'], '11.19.00')
         prior = {'device_health': {'atomos_ninja_v': {'last_success_utc': '2026-09-07T07:16:04Z'}}}

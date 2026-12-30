@@ -5,7 +5,8 @@ import json
 from datetime import datetime, timedelta
 from urllib.parse import urldefrag
 
-from releases import compare_versions, get_latest_active_release
+from decisions import version
+from releases import compare_versions
 
 
 def configured_sources(source):
@@ -23,8 +24,15 @@ def source_id(source):
     return hashlib.sha256(json.dumps(config, sort_keys=True).encode()).hexdigest()
 
 
-def version(releases):
-    return (get_latest_active_release(releases) or {}).get("version", "")
+def alternate_index(sources, checked, pending):
+    """A pending disagreement must be resolved by the original endpoints."""
+    urls = {urldefrag(sources[i].get("url", ""))[0] for i in checked}
+    for i, source in enumerate(sources):
+        if i in checked or source["type"] == "static" or urldefrag(source.get("url", ""))[0] in urls:
+            continue
+        if not pending or source_id(source) in pending:
+            return i
+    return None
 
 
 def check_sources(result, sources, observed, current, prior, now, probe):
@@ -37,29 +45,24 @@ def check_sources(result, sources, observed, current, prior, now, probe):
     pending = set(prior.get("conflicting_sources", []))
     if not pending <= active_ids:
         pending.clear()
-    # Sony may already have fetched both endpoints for release details.
-    matches = [version(r["releases"]) for i, r in checked.items()
-               if source_id(sources[i]) in pending and r["status"] == "ok"]
-    if len(matches) == 2 and compare_versions(*matches) == 0:
-        pending.clear()
-        result["verification"] = "confirmed"
     backup = None
     if result["status"] == "ok" and latest and result["vendor"] != "static":
-        urls = {urldefrag(sources[i].get("url", ""))[0] for i in checked}
-        for i, source in enumerate(sources):
-            if i in checked or source["type"] == "static" or urldefrag(source.get("url", ""))[0] in urls:
-                continue
-            backup = i
-            break
+        # A date-enrichment attempt may already have fetched a second release.
+        backup = next((i for i, attempt in checked.items()
+                       if i != selected and attempt["status"] == "ok"
+                       and source_id(sources[i]) != source_id(sources[selected])), None)
+        if backup is None:
+            backup = alternate_index(sources, checked, pending)
     if backup is not None:
         alternate = sources[backup]
         last = previous.get(source_id(alternate), {})
         stamp = last.get("checked_utc")
         due = not stamp or datetime.fromisoformat(now) - datetime.fromisoformat(stamp) >= timedelta(days=7)
         same_source = previous.get(source_id(sources[selected]), {}).get("index") == prior.get("selected_index")
-        if due or not same_source or not last.get("comparison") or latest != version(current) or pending:
-            other = probe(alternate)
-            checked[backup] = other
+        if backup in checked or due or not same_source or not last.get("comparison") or latest != version(current) or pending:
+            if backup not in checked:
+                checked[backup] = probe(alternate)
+            other = checked[backup]
             found = version(other["releases"])
             pair = {source_id(sources[selected]), source_id(alternate)}
             if other["status"] != "ok" or not found:
@@ -70,11 +73,11 @@ def check_sources(result, sources, observed, current, prior, now, probe):
                     pending.clear()
             else:
                 pending = pair
-                result["verification"] = "conflict"
                 result.update(status="guardrail_rejected",
                               reason=f"Conflict: source {selected} reports {latest}, source {backup} reports {found}")
-        elif last.get("comparison"):
+        else:
             result["verification"] = last["comparison"]
+            result["comparison_utc"] = stamp
 
     if pending:
         result["conflicting_sources"] = sorted(pending)
@@ -83,6 +86,11 @@ def check_sources(result, sources, observed, current, prior, now, probe):
             result.update(status="guardrail_rejected",
                           reason="Unresolved conflict: waiting for both sources to agree")
 
+    result["source_health"] = endpoint_records(sources, checked, previous, now, backup, result.get("verification"))
+
+
+def endpoint_records(sources, checked, previous, now, backup, comparison):
+    """Preserve timestamps and failure streaks for endpoints that were skipped."""
     records = []
     for i, source in enumerate(sources):
         if source["type"] == "static":
@@ -100,6 +108,6 @@ def check_sources(result, sources, observed, current, prior, now, probe):
                      consecutive_failures=0 if success else old.get("consecutive_failures", 0) + 1,
                      version=version(attempt["releases"]), reason=attempt["reason"][:200] if not success else "")
         if i == backup:
-            entry["comparison"] = result["verification"]
+            entry["comparison"] = comparison
         records.append(entry)
-    result["source_health"] = records
+    return records

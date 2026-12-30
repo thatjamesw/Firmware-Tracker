@@ -68,7 +68,8 @@ def review_scan(results: list[dict], status: dict, prior: dict, names: dict) -> 
         if primary and primary["consecutive_failures"] >= 3:
             messages.append(f"Review: primary failed {primary['consecutive_failures']} consecutive checks")
         if result.get("verification"):
-            messages.append(f"Secondary verification: {result['verification']}")
+            saved = f" (checked {result['comparison_utc']})" if result.get("comparison_utc") else ""
+            messages.append(f"Secondary verification: {result['verification']}{saved}")
         if result.get("used_fallback") and result["status"] in {"ok", "ok_empty"}:
             attempts = result.get("previous_attempts", [])
             if attempts and attempts[0]["status"] == "ok":

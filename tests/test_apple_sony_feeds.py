@@ -5,7 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import fetch_firmware_details as sync
+import scanner as sync
+from releases import prepare_release_update
 from sources import apple, sony
 
 
@@ -72,7 +73,7 @@ class FeedTests(unittest.TestCase):
         with patch.object(apple, "fetch_bytes", side_effect=[TimeoutError(), b"<h2>HomePod Software Version 27.3</h2>"]):
             result = self.check("homepod_mini_2", current)
         self.assertTrue(result["used_fallback"])
-        ok, _, merged = sync.prepare_release_update(current, result["releases"], result["used_source"])
+        ok, _, merged = prepare_release_update(current, result["releases"], result["used_source"])
         self.assertTrue(ok)
         self.assertEqual(merged[0]["released_time"], "2026-12-14")
 
@@ -93,7 +94,7 @@ class FeedTests(unittest.TestCase):
         with patch.object(sony, "fetch_bytes", return_value=data) as fetch:
             result = self.check("sony_70200gm2", current)
         fetch.assert_called_once_with(sony.ALPHA_URL, timeout=1)
-        ok, _, merged = sync.prepare_release_update(current, result["releases"], result["used_source"])
+        ok, _, merged = prepare_release_update(current, result["releases"], result["used_source"])
         self.assertTrue(ok)
         self.assertEqual(merged[0]["version"], "04")
         self.assertEqual(merged[0]["released_time"], "2023-12-05")
@@ -137,9 +138,9 @@ class FeedTests(unittest.TestCase):
         with patch.object(urllib.request, "urlopen", side_effect=error), patch.object(urllib.request, "build_opener") as build:
             for url in (apple.RSS_URL, apple.LOOKUP_URL + ".other"):
                 with self.assertRaises(urllib.error.URLError):
-                    network._open_request(urllib.request.Request(url), 1)
+                    network.current_client()._open_request(urllib.request.Request(url), 1)
             build.assert_not_called()
-            network._open_request(urllib.request.Request(apple.LOOKUP_URL), 1)
+            network.current_client()._open_request(urllib.request.Request(apple.LOOKUP_URL), 1)
             handler, redirect = build.call_args.args
             self.assertTrue(handler._context.check_hostname)
             self.assertEqual(handler._context.verify_mode, ssl.CERT_REQUIRED)

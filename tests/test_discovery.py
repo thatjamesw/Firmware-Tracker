@@ -11,7 +11,8 @@ import discovery
 from health import build_sync_status
 import network
 import releases as release_rules
-import fetch_firmware_details as scan
+import scanner as scan
+from fetch_firmware_details import format_scan_summary
 from sources import apple, dji, tplink
 
 
@@ -38,7 +39,7 @@ class DiscoveryTests(unittest.TestCase):
 
     def review(self, result, prior=None):
         status = build_sync_status([result], prior)
-        with patch.object(network, "_download", side_effect=AssertionError("unexpected network call")) as request:
+        with patch.object(network.ScanClient, "_download", side_effect=AssertionError("unexpected network call")) as request:
             findings = discovery.review_scan([result], status, prior or {}, {"device": "Camera"})
             request.assert_not_called()
         return status, "; ".join(findings.get("device", []))
@@ -54,8 +55,8 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("primary transient_error: timeout <1>", message)
         self.assertIn("fallback 1 no_entries", message)
         self.assertEqual(status["issues"], [])
-        metrics = {"discovery": {"device": [message]}, "fetch": network.fetch_metrics(), "elapsed_seconds": 1}
-        self.assertIn("timeout &lt;1&gt;", scan.format_scan_summary(status, [], metrics, {}))
+        metrics = {"discovery": {"device": [message]}, "fetch": network.current_client().fetch_metrics(), "elapsed_seconds": 1}
+        self.assertIn("timeout &lt;1&gt;", format_scan_summary(status, [], metrics, {}))
 
     def test_manual_reminder_boundaries(self):
         now = datetime(2026, 12, 20, tzinfo=timezone.utc)
@@ -90,7 +91,7 @@ class DiscoveryTests(unittest.TestCase):
                 network.fetch_bytes(apple.RSS_URL, 1)
             self.assertIn(label, self.review(result)[1])
             self.assertEqual(result["releases"][0]["version"], "27.1")
-            self.assertEqual(network.fetch_metrics()["requests"], 2)
+            self.assertEqual(network.current_client().fetch_metrics()["requests"], 2)
 
     def test_apple_build_difference_is_diagnostic(self):
         catalogue = {"PublicAssetSets": {"iOS": [{"ProductVersion": "27.1", "Build": "24A2",

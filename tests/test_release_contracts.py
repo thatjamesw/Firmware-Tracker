@@ -15,8 +15,9 @@ from health import build_device_health
 import network
 import releases as release_rules
 import fetch_firmware_details as ffd
+import scanner
 from generate_index import build_device_download_pages
-from sources import SYNC_HANDLERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
+from sources import ADAPTERS, common, tplink, apple, atomos, bambu, byd, dji, godox, macos, merlin, pihole, playstation, sony
 
 
 EPSON_JP_URL = 'https://www.epson.jp/support/portal/download/ew-m973a3t.htm'
@@ -43,7 +44,7 @@ def release(version='1.2.0', date='2026-01-01'):
 
 class ReleaseContractTests(unittest.TestCase):
     def test_public_links_prefer_page_then_feed_for_every_vendor(self):
-        for kind in SYNC_HANDLERS:
+        for kind in ADAPTERS:
             with self.subTest(kind=kind):
                 source = {'type': kind, 'url': 'https://example.org/feed', 'page_url': 'https://example.org/support'}
                 self.assertEqual(build_device_download_pages({'id': source})['id'], source['page_url'])
@@ -65,15 +66,15 @@ class ReleaseContractTests(unittest.TestCase):
 
         for response, status in ((missing, 'error'), (lambda url, timeout: b'<html></html>', 'no_entries')):
             with self.subTest(status=status), patch.object(dji, 'fetch_bytes', side_effect=response) as fetch:
-                result = ffd.process_device('wa150', 'Mini 5 Pro', source, 1)
+                result = scanner.process_device('wa150', 'Mini 5 Pro', source, 1)
                 self.assertEqual([call.args[0] for call in fetch.call_args_list], urls)
                 self.assertEqual(result['status'], status)
 
     def test_allowed_empty_primary_survives_failed_fallback(self):
         source = {'type': 'dji_downloads', 'allow_empty': True,
                   'fallback_sources': [{'type': 'dji_downloads', 'allow_empty': True}]}
-        with patch.object(ffd, 'sync_device', side_effect=[[], TimeoutError('fallback timed out')]) as sync:
-            result = ffd.process_device('device', 'Device', source, 1)
+        with patch.object(scanner, 'sync_device', side_effect=[[], TimeoutError('fallback timed out')]) as sync:
+            result = scanner.process_device('device', 'Device', source, 1)
         self.assertEqual(sync.call_count, 2)
         self.assertEqual(result['status'], 'ok_empty')
         self.assertEqual(result['used_source'], source)
@@ -112,17 +113,17 @@ class ReleaseContractTests(unittest.TestCase):
             ('merlin_releases', merlin, {'url': MERLIN_FEED_URL, 'requires_date': True},
              b'<rss><channel>' + MERLIN_STABLE_ITEM + b'</channel></rss>'),
         ]
-        self.assertEqual({kind for kind, *_ in cases} | {'static'}, set(SYNC_HANDLERS))
+        self.assertEqual({kind for kind, *_ in cases} | {'static'}, set(ADAPTERS))
         for kind, module, options, html in cases:
             source = {'type': kind, 'url': 'https://example.com/downloads', **options}
             def fetch(url, timeout):
                 return (fixtures / 'dji_pocket4p.pdf').read_bytes() if '.pdf' in url else html
             with self.subTest(kind=kind), patch.object(module, 'fetch_bytes', side_effect=fetch):
-                result = ffd.process_device('device', 'Osmo Pocket 4P', source, 1)
+                result = scanner.process_device('device', 'Osmo Pocket 4P', source, 1)
                 self.assertEqual(result['status'], 'ok', result['reason'])
                 release_rules.validate_releases(result['releases'], source)
                 self.assertTrue(result['releases'][0]['evidence']['source_url'].startswith('https://'))
-        result = ffd.process_device('manual', 'Manual', {'type': 'static', 'release': release('App-managed', '')}, 1)
+        result = scanner.process_device('manual', 'Manual', {'type': 'static', 'release': release('App-managed', '')}, 1)
         self.assertEqual(result['status'], 'ok')
 
     def test_epson_recovery_tool_is_never_a_firmware_release(self):
@@ -132,7 +133,7 @@ class ReleaseContractTests(unittest.TestCase):
                 b'<div class="support-resource__attribute">v.OP10QA</div><div class="support-resource__attribute">20-Nov-2026</div>'
                 b'<div class="support-resource__attribute">38 MB</div><div class="support-resource__attribute">.dmg</div></div>')
         with patch.object(macos, 'fetch_bytes', side_effect=[html, EPSON_LIST, EPSON_DETAILS]) as fetch:
-            result = ffd.process_device('epson', 'ET-8550', source, 1)
+            result = scanner.process_device('epson', 'ET-8550', source, 1)
             self.assertEqual(build_device_health(result, {}, 'now')['status'], 'ok')
             latest, = result['releases']
             self.assertEqual((latest['version'], latest['released_time']), ('OP09QA', '2026-11-11'))
@@ -191,7 +192,7 @@ class ReleaseContractTests(unittest.TestCase):
                 raise error
 
         with patch.object(playstation, 'fetch_bytes', side_effect=fetch):
-            result = ffd.process_device('playstation_5', 'PlayStation 5', source, 1)
+            result = scanner.process_device('playstation_5', 'PlayStation 5', source, 1)
         self.assertEqual(result['status'], 'ok', result['reason'])
         self.assertTrue(result['used_fallback'])
         latest, = result['releases']
@@ -226,7 +227,7 @@ class ReleaseContractTests(unittest.TestCase):
             for repo in ('pi-hole', 'FTL', 'web'):
                 with self.subTest(repo=repo):
                     source = {'type': 'pihole_releases', 'url': f'https://github.com/pi-hole/{repo}/releases'}
-                    result = ffd.process_device(repo, repo, source, 1)
+                    result = scanner.process_device(repo, repo, source, 1)
                     self.assertEqual(result['status'], 'ok', result['reason'])
                     self.assertEqual(result['releases'][0]['version'], '6.9')
 
@@ -237,15 +238,15 @@ class ReleaseContractTests(unittest.TestCase):
             for url in (endpoint.replace('https:', 'http:'), endpoint.replace('api.github.com', 'example.com'),
                         endpoint.replace('pi-hole/FTL', 'other/repo')):
                 with self.subTest(url=url):
-                    network._download(url, 1)
+                    network.current_client()._download(url, 1)
                     self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
-            network._download(endpoint, 1)
+            network.current_client()._download(endpoint, 1)
             redirect = network.urllib.request.HTTPRedirectHandler().redirect_request(
                 request.call_args.args[0], None, 302, 'Found', {}, 'https://example.com/')
             self.assertIsNone(redirect.get_header('Authorization'))
         with (patch.dict(network.os.environ, {'PIHOLE_GITHUB_TOKEN': ''}),
               patch.object(network.urllib.request, 'urlopen', return_value=io.BytesIO(b'')) as request):
-            network._download(endpoint, 1)
+            network.current_client()._download(endpoint, 1)
             self.assertIsNone(request.call_args.args[0].get_header('Authorization'))
 
     def test_byd_fallback_scopes_the_build_and_uses_no_invented_day(self):
@@ -294,8 +295,8 @@ class ReleaseContractTests(unittest.TestCase):
         source = {'type': 'dji_downloads', 'requires_date': True, 'fallback_source': fallback}
         for invalid in invalids:
             before = copy.deepcopy(invalid)
-            with self.subTest(invalid=invalid), patch.object(ffd, 'sync_device', side_effect=[invalid, [release()]]):
-                result = ffd.process_device('camera', 'Camera', source, 1)
+            with self.subTest(invalid=invalid), patch.object(scanner, 'sync_device', side_effect=[invalid, [release()]]):
+                result = scanner.process_device('camera', 'Camera', source, 1)
                 self.assertEqual(result['status'], 'ok')
                 self.assertTrue(result['used_fallback'])
                 self.assertIn('Parser contract:', result['fallback_reason'])
@@ -305,8 +306,8 @@ class ReleaseContractTests(unittest.TestCase):
         release_rules.validate_releases([release(date='')], {'type': 'static'})
         release_rules.validate_releases([release(date='')], {'type': 'atomos_support'})
         for allow_empty in (False, True):
-            with patch.object(ffd, 'sync_device', return_value=[]):
-                result = ffd.process_device('device', 'Device', {'type': 'dji_downloads', 'allow_empty': allow_empty}, 1)
+            with patch.object(scanner, 'sync_device', return_value=[]):
+                result = scanner.process_device('device', 'Device', {'type': 'dji_downloads', 'allow_empty': allow_empty}, 1)
             self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
         with self.assertRaisesRegex(ValueError, 'version_pattern'):
             release_rules.validate_releases([release('wrong')], {'type': 'sony_cscs'})
@@ -342,8 +343,8 @@ class ReleaseContractTests(unittest.TestCase):
                 error = urllib.error.HTTPError('https://example.com', code, 'temporary failure', {}, None)
                 for exc in (error, urllib.error.URLError(error)):
                     self.assertEqual(network.is_transient_network_error(exc), code in network.RETRYABLE_HTTP)
-                with patch.object(ffd, 'sync_device', side_effect=error):
-                    result = ffd.process_device('camera', 'Camera', {'type': 'sony_cscs'}, 1)
+                with patch.object(scanner, 'sync_device', side_effect=error):
+                    result = scanner.process_device('camera', 'Camera', {'type': 'sony_cscs'}, 1)
                 expected = 'transient_error' if code in network.RETRYABLE_HTTP else 'error'
                 self.assertEqual(result['status'], expected)
                 if code in network.RETRYABLE_HTTP:
@@ -420,7 +421,7 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(ffd, 'sync_device', return_value=[release_rules.normalize_release(legacy)]),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', return_value=[release_rules.normalize_release(legacy)]),
                   patch.object(sys, 'argv', ['scan', '--fail-on-regression']),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.stdout', new_callable=io.StringIO)):
                 self.assertEqual(ffd.main(), 0)
@@ -441,7 +442,7 @@ class ReleaseContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'devices.json'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(ffd, 'sync_device', side_effect=sync),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', side_effect=sync),
                   patch.object(sys, 'argv', ['scan', '--fail-on-regression']),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': ''}), patch('sys.stdout', new_callable=io.StringIO)):
                 self.assertEqual(ffd.main(), 0)
@@ -462,7 +463,7 @@ class ReleaseContractTests(unittest.TestCase):
             root = Path(directory)
             path, summary = root / 'devices.json', root / 'summary.md'
             path.write_text(json.dumps(payload))
-            with (patch.object(ffd, 'DATA_FILE', path), patch.object(ffd, 'sync_device', side_effect=sync),
+            with (patch.object(ffd, 'DATA_FILE', path), patch.object(scanner, 'sync_device', side_effect=sync),
                   patch.object(sys, 'argv', shlex.split(command)[1:]),
                   patch.dict(ffd.os.environ, {'GITHUB_STEP_SUMMARY': str(summary)}),
                   patch('sys.stdout', new_callable=io.StringIO), patch('sys.stderr', new_callable=io.StringIO)):
