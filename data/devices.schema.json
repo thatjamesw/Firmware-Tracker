@@ -200,7 +200,7 @@
         "id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "index": {"type": "integer", "minimum": 0},
         "type": {"$ref": "#/$defs/text"},
-        "status": {"$ref": "#/$defs/deviceHealth/properties/status"},
+        "status": {"anyOf": [{"$ref": "#/$defs/deviceHealth/properties/status"}, {"const": "not_listed"}]},
         "checked_utc": {"$ref": "#/$defs/timestamp"},
         "last_success_utc": {"$ref": "#/$defs/optionalTimestamp"},
         "consecutive_failures": {"type": "integer", "minimum": 0},

@@ -104,7 +104,13 @@ def build_sync_status(results: list[dict], prior_sync_status: dict | None = None
         elif vendor != "static":
             streak_key = f"{vendor}:{key}"
             try:
-                days = max(1, int(prior.get("issue_streaks", {}).get(streak_key, 0)) + 1)
+                previous = int(prior.get("issue_streaks", {}).get(streak_key, 0))
+                last = prior.get("last_run_utc")
+                elapsed = 1
+                if last:
+                    today = datetime.fromisoformat(now).astimezone(timezone.utc).date()
+                    elapsed = (today - datetime.fromisoformat(last).astimezone(timezone.utc).date()).days
+                days = previous + max(0, elapsed) if previous > 0 else 1
             except (TypeError, ValueError):
                 days = 1
             status["issue_streaks"][streak_key] = days

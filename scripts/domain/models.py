@@ -40,6 +40,7 @@ class ScanResult(TypedDict):
     verification: NotRequired[str]
     comparison_utc: NotRequired[str]
     conflicting_sources: NotRequired[list[str]]
+    not_listed: NotRequired[bool]
     timing: NotRequired[dict[str, float]]
 
 
