@@ -71,7 +71,11 @@ takes priority whenever automated access is available again.
 
 | Change | File |
 | --- | --- |
-| Scan orchestration, fallback order and reporting | `scripts/fetch_firmware_details.py` |
+| CLI, parallel scan and reporting | `scripts/fetch_firmware_details.py` |
+| Per-device attempts and fallback order | `scripts/scanner.py` |
+| Secondary checks and endpoint health | `scripts/verification.py` |
+| Release publication decisions and data types | `scripts/decisions.py`, `scripts/models.py` |
+| Adapter registry and capabilities | `scripts/sources/__init__.py` |
 | HTTP retries, time budgets and shared responses | `scripts/network.py` |
 | Version comparisons, release validation and history | `scripts/releases.py` |
 | Device and vendor health for scans and edits | `scripts/health.py` |
@@ -80,6 +84,12 @@ takes priority whenever automated access is available again.
 | Device filtering, sorting, freshness and seen versions | `docs/firmware.js` |
 | Daily messages and tuning controls | `docs/signals.js` |
 | Browser UI and event handling | `docs/app.js` |
+
+Each scan creates a `ScanClient`. Its worker pool shares responses, request limits
+and metrics within the scan. Each worker has a separate device deadline. Adapters
+use `fetch_bytes` to access the client bound to their worker. Register parsers in
+`ADAPTERS` using the common (device name, source, timeout) signature or wrap a
+two-argument parser with `by_source`.
 
 The browser loads the generated device files and both feature scripts before
 `app.js`. No bundler is required.

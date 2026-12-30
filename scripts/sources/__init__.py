@@ -1,5 +1,9 @@
 """Source parser registry for firmware sync."""
 
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from models import Release
 from .apple import sync_apple_support
 from .atomos import sync_atomos_support
 from .bambu import sync_bambu_wiki
@@ -14,44 +18,39 @@ from .sony import sync_sony_cscs
 from .static_source import sync_static
 from .tplink import sync_tplink_downloads
 
-SYNC_HANDLERS = {
-    "dji_downloads": sync_dji_downloads,
-    "sony_cscs": sync_sony_cscs,
-    "godox_listing": sync_godox_listing,
-    "apple_support": sync_apple_support,
-    "atomos_support": sync_atomos_support,
-    "bambu_wiki": sync_bambu_wiki,
-    "tplink_downloads": sync_tplink_downloads,
-    "playstation_support": sync_playstation_support,
-    "pihole_releases": sync_pihole_releases,
-    "byd_release_notes": sync_byd_release_notes,
-    "merlin_releases": sync_merlin_releases,
-    "epson_downloads": macos.sync_epson,
-    "epson_japan_firmware": macos.sync_epson_japan,
-    "final_cut_downloads": macos.sync_final_cut,
-    "resolve_downloads": macos.sync_resolve,
-    "lightroom_downloads": macos.sync_lightroom,
-    "calibrite_downloads": macos.sync_calibrite,
-    "static": sync_static,
-}
 
-SOURCE_VENDOR = {
-    "dji_downloads": "dji",
-    "sony_cscs": "sony",
-    "godox_listing": "godox",
-    "apple_support": "apple",
-    "atomos_support": "atomos",
-    "bambu_wiki": "bambu",
-    "tplink_downloads": "tplink",
-    "playstation_support": "playstation",
-    "pihole_releases": "pihole",
-    "byd_release_notes": "byd",
-    "merlin_releases": "asuswrt-merlin",
-    "epson_downloads": "epson",
-    "epson_japan_firmware": "epson",
-    "final_cut_downloads": "apple",
-    "resolve_downloads": "blackmagic",
-    "lightroom_downloads": "adobe",
-    "calibrite_downloads": "calibrite",
-    "static": "static",
+@dataclass(frozen=True)
+class Adapter:
+    vendor: str
+    fetch: Callable[[str, dict, int], list[Release]]
+    check_staleness: bool = False
+    enrich_date: bool = False
+
+
+def by_source(handler):
+    """Adapt parsers that use only the configured source and timeout."""
+    def fetch(name, source, timeout):
+        return handler(source, timeout)
+    return fetch
+
+
+ADAPTERS = {
+    "dji_downloads": Adapter("dji", sync_dji_downloads),
+    "sony_cscs": Adapter("sony", by_source(sync_sony_cscs), check_staleness=True, enrich_date=True),
+    "godox_listing": Adapter("godox", by_source(sync_godox_listing)),
+    "apple_support": Adapter("apple", by_source(sync_apple_support), check_staleness=True),
+    "atomos_support": Adapter("atomos", by_source(sync_atomos_support)),
+    "bambu_wiki": Adapter("bambu", by_source(sync_bambu_wiki)),
+    "tplink_downloads": Adapter("tplink", by_source(sync_tplink_downloads)),
+    "playstation_support": Adapter("playstation", by_source(sync_playstation_support)),
+    "pihole_releases": Adapter("pihole", by_source(sync_pihole_releases)),
+    "byd_release_notes": Adapter("byd", by_source(sync_byd_release_notes)),
+    "merlin_releases": Adapter("asuswrt-merlin", by_source(sync_merlin_releases)),
+    "epson_downloads": Adapter("epson", by_source(macos.sync_epson), check_staleness=True),
+    "epson_japan_firmware": Adapter("epson", by_source(macos.sync_epson_japan), check_staleness=True),
+    "final_cut_downloads": Adapter("apple", by_source(macos.sync_final_cut), check_staleness=True),
+    "resolve_downloads": Adapter("blackmagic", by_source(macos.sync_resolve)),
+    "lightroom_downloads": Adapter("adobe", by_source(macos.sync_lightroom)),
+    "calibrite_downloads": Adapter("calibrite", by_source(macos.sync_calibrite)),
+    "static": Adapter("static", by_source(sync_static)),
 }

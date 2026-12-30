@@ -11,11 +11,11 @@ import sys
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from fetch_firmware_details import process_device
+from scanner import process_device
 from validate_data import (
     DATA_FILE, VENDOR_DOMAINS, list_tracked_devices, parse_data, validate_data, validate_source,
 )
-from releases import prepare_release_update
+from decisions import Action, decide_release
 from health import update_health
 from network import configure_fetch
 from sources.common import write_json_atomic
@@ -169,9 +169,10 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         result = checker(device_id, name, source, 20, current=current, prior_health=prior)
         if result["status"] not in {"ok", "ok_empty"}:
             raise ValueError(f"Source check failed ({result['status']}): {result['reason']}. No files changed.")
-        accepted, reason, releases = prepare_release_update(current, result["releases"], result.get("used_source", source), result["status"])
-        if not accepted:
-            raise ValueError(f"Source check rejected: {reason}. No files changed.")
+        decision = decide_release(current, result, source)
+        if decision.action in {Action.REJECT, Action.REVIEW}:
+            raise ValueError(f"Source check rejected: {decision.reason}. No files changed.")
+        releases = decision.releases
         if old_category:
             del updated["categories"][old_category]["devices"][device_id]
         updated["categories"].setdefault(category_id, {"title": category, "devices": {}})["devices"][device_id] = name

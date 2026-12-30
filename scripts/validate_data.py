@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 from health import refresh_totals
 from releases import release_identity
-from sources import SOURCE_VENDOR
+from sources import ADAPTERS
 from sources.apple import AIRPODS_URL
 from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
 from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
@@ -55,7 +55,7 @@ VENDOR_DOMAINS = {
 
 def validate_source(source: dict) -> None:
     kind = source.get("type")
-    if kind not in SOURCE_VENDOR:
+    if kind not in ADAPTERS:
         raise ValueError("Unknown source type")
     url = source.get("url") or source.get("page_url", "")
     if not url and ((kind == "sony_cscs" and source.get("mdl")) or (kind == "static" and source.get("release"))):
@@ -66,7 +66,7 @@ def validate_source(source: dict) -> None:
     if kind != "static" and not (kind == "apple_support" and url == AIRPODS_URL and source.get("kind") == "airpods"):
         host = parsed.hostname.lower()
         if not any(host == d or host.endswith("." + d) for d in VENDOR_DOMAINS[kind]):
-            raise ValueError(f"Use an official {SOURCE_VENDOR[kind]} domain for this source")
+            raise ValueError(f"Use an official {ADAPTERS[kind].vendor} domain for this source")
     if kind == "pihole_releases" and not PIHOLE_RELEASES_URL.fullmatch(url):
         raise ValueError("Use the official GitHub releases page for Pi-hole Core, Web or FTL")
     if kind == "merlin_releases" and not MERLIN_RELEASE_FEED_URL.fullmatch(url):

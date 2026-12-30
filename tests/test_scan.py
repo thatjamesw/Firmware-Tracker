@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import releases as release_rules
 import fetch_firmware_details as ffd
+import scanner
 from tests.release_fixture import release
 
 
@@ -28,8 +29,8 @@ class ScanTests(unittest.TestCase):
                 return [release('9.9.9', '2026-03-06', 'fallback')]
             return []
 
-        with mock.patch.object(ffd, "sync_device", side_effect=fake_sync):
-            result = ffd.process_device(
+        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+            result = scanner.process_device(
                 "dev1",
                 "Device 1",
                 {
@@ -53,8 +54,8 @@ class ScanTests(unittest.TestCase):
                 return [release('3.1.4', '2026-03-06', 'fallback good')]
             return []
 
-        with mock.patch.object(ffd, "sync_device", side_effect=fake_sync):
-            result = ffd.process_device(
+        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+            result = scanner.process_device(
                 "dev2",
                 "Device 2",
                 {
@@ -84,8 +85,8 @@ class ScanTests(unittest.TestCase):
                 return [release('7.7.7', '2026-03-09', 'fallback list')]
             return []
 
-        with mock.patch.object(ffd, "sync_device", side_effect=fake_sync):
-            result = ffd.process_device(
+        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+            result = scanner.process_device(
                 "dev-list",
                 "Device List",
                 {
@@ -120,8 +121,8 @@ class ScanTests(unittest.TestCase):
                 return [release('5.0.0', '2026-03-06', 'fallback 2')]
             return []
 
-        with mock.patch.object(ffd, "sync_device", side_effect=fake_sync):
-            result = ffd.process_device(
+        with mock.patch.object(scanner, "sync_device", side_effect=fake_sync):
+            result = scanner.process_device(
                 "dev3",
                 "Device 3",
                 {

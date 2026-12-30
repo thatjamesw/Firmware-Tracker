@@ -12,54 +12,17 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Any, NotRequired, TypedDict
 
 from jsonschema import ValidationError
-from validate_data import DATA_FILE, list_tracked_devices, parse_data, validate_data
 
-from health import build_sync_status, utc_now
-from verification import check_sources, configured_sources, version
+from decisions import Action, decide_release
 from discovery import review_scan
-from sources import SOURCE_VENDOR, SYNC_HANDLERS
-from network import (
-    configure_fetch,
-    device_fetch_seconds,
-    fetch_budget,
-    fetch_metrics,
-    is_transient_network_error,
-    is_http_404_error,
-)
-from releases import (
-    compare_versions,
-    get_latest_active_release,
-    normalize_releases,
-    prepare_release_update,
-    should_accept_release_update,
-    validate_releases,
-)
+from health import build_sync_status
+from models import ScanResult
+from network import configure_fetch
+from scanner import process_device
 from sources.common import write_json_atomic
-
-class Attempt(TypedDict):
-    status: str
-    reason: str
-
-
-class ScanResult(TypedDict):
-    device_id: str
-    vendor: str
-    source_type: str
-    status: str
-    reason: str
-    releases: list[dict[str, Any]]
-    used_source: NotRequired[dict[str, Any]]
-    used_source_index: NotRequired[int]
-    used_fallback: NotRequired[bool]
-    previous_attempts: NotRequired[list[Attempt]]
-    fallback_reason: NotRequired[str]
-    source_health: NotRequired[list[dict]]
-    verification: NotRequired[str]
-    conflicting_sources: NotRequired[list[str]]
-    timing: NotRequired[dict[str, float]]
+from validate_data import DATA_FILE, list_tracked_devices, parse_data, validate_data
 
 
 def is_http_forbidden_reason(reason: str) -> bool:
@@ -100,172 +63,6 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[dict[str, Any]]:
-    source_type = str(source.get("type") or "")
-    handler = SYNC_HANDLERS.get(source_type)
-    if not handler:
-        return []
-    return handler(device_name, source, timeout) if source_type == "dji_downloads" else handler(source, timeout)
-
-
-def process_device(
-    device_id: str,
-    device_name: str,
-    source: dict[str, Any] | None,
-    timeout: int,
-    verbose: bool = False,
-    debug_devices: set[str] | None = None,
-    budget: float = 120,
-    current: list[dict[str, Any]] | None = None,
-    prior_health: dict | None = None,
-) -> ScanResult:
-    started = time.monotonic()
-    with fetch_budget(budget):
-        observed = []
-        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current, observed)
-        if prior_health is not None and source:
-            def probe(alternate):
-                return _process_device(device_id, device_name, alternate, timeout)
-            check_sources(result, configured_sources(source), observed, current or [], prior_health, utc_now(), probe)
-        elapsed = time.monotonic() - started
-        fetch_elapsed = device_fetch_seconds()
-    result["timing"] = {
-        "total_seconds": round(elapsed, 3),
-        "fetch_seconds": round(fetch_elapsed, 3),
-        "parse_seconds": round(max(0, elapsed - fetch_elapsed), 3),
-    }
-    return result
-
-
-def _process_device(
-    device_id: str,
-    device_name: str,
-    source: dict[str, Any] | None,
-    timeout: int,
-    verbose: bool = False,
-    debug_devices: set[str] | None = None,
-    current: list[dict[str, Any]] | None = None,
-    observed: list | None = None,
-) -> ScanResult:
-    debug_enabled = verbose or (bool(debug_devices) and device_id in (debug_devices or set()))
-    debug_prefix = f"[debug {device_id}]"
-    if not isinstance(source, dict):
-        if debug_enabled:
-            print(f"{debug_prefix} no source configured")
-        return {
-            "device_id": device_id,
-            "status": "missing_source",
-            "reason": "no source configured",
-            "releases": [],
-            "source_type": "",
-            "vendor": "unknown",
-        }
-
-    attempts = configured_sources(source)
-    last_result: ScanResult | None = None
-    allowed_empty_result: ScanResult | None = None
-    undated_sony: ScanResult | None = None
-    previous_attempts: list[Attempt] = []
-    for idx, candidate in enumerate(attempts):
-        if last_result:
-            previous_attempts.append({
-                "status": last_result["status"],
-                "reason": " ".join(last_result["reason"].split())[:200],
-            })
-        source_type = str(candidate.get("type") or "")
-        vendor = SOURCE_VENDOR.get(source_type, "unknown")
-        used_fallback = idx > 0
-        candidate_url = str(candidate.get("url") or candidate.get("page_url") or "")
-        candidate_for_run = dict(candidate)
-        if debug_enabled:
-            candidate_for_run["_debug"] = True
-            candidate_for_run["_debug_prefix"] = debug_prefix
-            print(
-                f"{debug_prefix} attempt={idx + 1}/{len(attempts)} "
-                f"type={source_type} fallback={used_fallback} url={candidate_url}"
-            )
-        result: ScanResult = {
-            "status": "error",
-            "reason": "",
-            "device_id": device_id,
-            "releases": [],
-            "source_type": source_type,
-            "vendor": vendor,
-            "used_fallback": used_fallback,
-            "used_source": candidate,
-            "used_source_index": idx,
-            "previous_attempts": previous_attempts.copy(),
-        }
-        if observed is not None:
-            observed.append(result)
-        try:
-            releases = sync_device(device_name, candidate_for_run, timeout)
-            validate_releases(releases, candidate_for_run)
-            releases = normalize_releases(releases)
-        except Exception as exc:  # noqa: BLE001
-            if debug_enabled:
-                print(f"{debug_prefix} attempt failed: {exc}")
-            if is_http_404_error(exc) and bool(candidate.get("treat_404_as_empty")):
-                result.update(
-                    status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
-                    reason="404 treated as empty result by source policy",
-                )
-            else:
-                result.update(
-                    status="transient_error" if is_transient_network_error(exc) else "error",
-                    reason=str(exc),
-                )
-        else:
-            if releases and current and idx + 1 < len(attempts) and vendor in {"apple", "sony", "epson"}:
-                # A well-formed but stale catalogue should still try the support page.
-                accepted, reason = should_accept_release_update(current, releases, candidate)
-                if not accepted:
-                    result.update(status="guardrail_rejected", reason=reason)
-                    last_result = result
-                    continue
-            if releases:
-                if debug_enabled:
-                    latest = releases[0]
-                    print(
-                        f"{debug_prefix} parsed releases={len(releases)} "
-                        f"latest={latest.get('version')}@{latest.get('released_time')}"
-                    )
-                result.update(
-                    status="ok",
-                    reason="fallback source used" if used_fallback else "",
-                    releases=releases,
-                    fallback_reason=last_result["reason"] if last_result else "",
-                )
-                # For a new Sony version, try CSCS for the actual release date
-                # and download notes. Never replace a newer catalogue version.
-                if undated_sony:
-                    if compare_versions(releases[0]["version"], undated_sony["releases"][0]["version"]) == -1:
-                        return undated_sony
-                elif releases[0].get("evidence", {}).get("type") == "sony_alpha_universe" and idx + 1 < len(attempts):
-                    prior = get_latest_active_release(current or [])
-                    if not prior or prior["version"] != releases[0]["version"] or not prior.get("released_time"):
-                        undated_sony = result
-                        last_result = result
-                        continue
-                return result
-            result.update(
-                status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
-                reason="no firmware entries published yet" if bool(candidate.get("allow_empty")) else "no firmware entries parsed",
-            )
-        if current and result["status"] == "ok_empty":
-            result.update(status="guardrail_rejected", reason="Previously published firmware disappeared")
-        # Even an allowed empty result must try the remaining fallbacks.
-        if result["status"] == "ok_empty" and allowed_empty_result is None:
-            allowed_empty_result = result
-        last_result = result
-
-    assert last_result is not None  # The primary source is always attempted.
-    final_result = undated_sony or allowed_empty_result or last_result
-    if debug_enabled:
-        print(f"{debug_prefix} final status={final_result.get('status')} reason={final_result.get('reason')}")
-    return final_result
-
-
 def format_scan_summary(sync_status: dict, updated_devices: list[str], metrics: dict, device_names: dict) -> str:
     counts = sync_status["health_counts"]
     fetch = metrics["fetch"]
@@ -301,7 +98,7 @@ def main() -> int:
         print(f"Data validation failed: {exc}", file=sys.stderr)
         return 1
 
-    configure_fetch(retries=args.retries, retry_backoff=args.retry_backoff)
+    client = configure_fetch(retries=args.retries, retry_backoff=args.retry_backoff)
     debug_devices = set(str(device_id).strip() for device_id in (args.debug_device or []) if str(device_id).strip())
 
     tracked = list_tracked_devices(payload)
@@ -315,7 +112,7 @@ def main() -> int:
     regressions: list[str] = []
 
     futures: list[concurrent.futures.Future] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.max_workers)) as pool:
+    with client.worker_pool(args.max_workers) as pool:
         for device_id, device_name in tracked.items():
             futures.append(
                 pool.submit(
@@ -340,29 +137,15 @@ def main() -> int:
         status = str(result["status"])
         source_type = str(result.get("source_type") or "")
         reason = str(result.get("reason") or "")
-        releases = result.get("releases") or []
-        source = device_sources.get(device_id)
-        effective_source = result.get("used_source")
-        if not isinstance(effective_source, dict):
-            effective_source = source if isinstance(source, dict) else None
-
-        current = normalize_releases(
-            firmware_index.get(device_id, {}).get("releases", [])
-            if isinstance(firmware_index.get(device_id, {}), dict)
-            else []
-        )
-
-        if status in {"ok", "ok_empty"}:
-            accepted, guard_reason, releases = prepare_release_update(current, releases, effective_source, status)
-            if not accepted:
-                result["status"] = status = "guardrail_rejected"
-                result["reason"] = reason = guard_reason
-            elif releases != firmware_index.get(device_id, {}).get("releases", []):
-                firmware_index[device_id] = {"releases": releases}
-                if version(current) == version(releases):
-                    metadata_changes.append(device_id)
-                else:
-                    updated_devices.append(device_id)
+        current = firmware_index.get(device_id, {}).get("releases", [])
+        decision = decide_release(current, result, device_sources.get(device_id))
+        if decision.action in {Action.UPDATE, Action.METADATA}:
+            firmware_index[device_id] = {"releases": decision.releases}
+            changes = updated_devices if decision.action == Action.UPDATE else metadata_changes
+            changes.append(device_id)
+        elif decision.action == Action.REJECT and status in {"ok", "ok_empty"}:
+            result["status"] = status = "guardrail_rejected"
+            result["reason"] = reason = decision.reason
 
         processed_results.append(result)
         if status not in {"ok", "ok_empty"}:
@@ -424,7 +207,7 @@ def main() -> int:
 
     metrics = {
         "elapsed_seconds": round(time.monotonic() - scan_started, 3),
-        "fetch": fetch_metrics(),
+        "fetch": client.fetch_metrics(),
         "discovery": discovery,
         "metadata_changes": metadata_changes,
         "discovery_seconds": review_seconds,
