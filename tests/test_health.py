@@ -44,3 +44,16 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(status["issues"][0]["streak_days"], 3)
         self.assertEqual(status["device_health"]["wa150"]["consecutive_failures"], 1)
         self.assertEqual(status["device_health"]["wa520"]["consecutive_failures"], 0)
+
+    def test_manual_fallback_counts_failed_live_scans_and_keeps_review_warning(self):
+        from sync_report import render_report
+        result = dict(device_id="cam", status="ok", vendor="static", used_fallback=True,
+                      used_source={}, fallback_reason="blocked" * 60)
+        status = build_sync_status([result], build_sync_status([result]))
+        self.assertEqual(status["device_health"]["cam"]["consecutive_failures"], 2)
+        payload = {"sources": {"sync_status": status}, "firmware_index": {},
+                   "categories": {"a": {"devices": {"cam": "Camera"}}}}
+        report = render_report(payload, payload, {"cam": ["Attention required: 93 days"]})
+        self.assertIn("Attention required: 93 days", report)
+        recovered = build_sync_status([dict(device_id="cam", vendor="atomos", status="ok")], status)
+        self.assertEqual(recovered["device_health"]["cam"]["consecutive_failures"], 0)

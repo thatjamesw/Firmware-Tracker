@@ -207,12 +207,16 @@ function sourceState(deviceId, now) {
 function sourceFreshness(deviceId, now = Date.now()) {
   const {health, missing, overdue, manual, failed} = sourceState(deviceId, now);
   if (manual) {
+    const days = Math.floor((now - Date.parse(health.manual_verified_utc)) / 86400000);
     const verified = formatUtcAsLocalDateTime(health.manual_verified_utc || "");
+    const review = !Number.isFinite(days) || days < 0 ? "Review required"
+      : days >= 90 ? "Attention required" : days >= 60 ? "Review overdue"
+      : days >= 30 ? "Review recommended" : "Manually verified";
     const reason = health.last_error_reason || "Automatic source check unavailable";
     return {
       warning: true,
-      label: "Manually verified",
-      detail: `${verified ? `Official version verified: ${verified}. ` : ""}${reason} Automatic updates will resume when the source is accessible.`
+      label: review,
+      detail: `${verified ? `Official version verified: ${verified}${days >= 0 ? ` (${days} days ago)` : ""}. ` : ""}${reason} Automatic updates will resume when the source is accessible.`
     };
   }
   const checked = formatUtcAsLocalDateTime(health?.last_success_utc);

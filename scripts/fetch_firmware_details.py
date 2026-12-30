@@ -249,6 +249,8 @@ def _process_device(
                 status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
                 reason="no firmware entries published yet" if bool(candidate.get("allow_empty")) else "no firmware entries parsed",
             )
+        if current and result["status"] == "ok_empty":
+            result.update(status="guardrail_rejected", reason="Previously published firmware disappeared")
         # Even an allowed empty result must try the remaining fallbacks.
         if result["status"] == "ok_empty" and allowed_empty_result is None:
             allowed_empty_result = result

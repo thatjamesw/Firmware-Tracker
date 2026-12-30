@@ -1,6 +1,7 @@
 """Scan-scoped HTTP downloads, shared responses, retries and time budgets."""
 
 import os
+from pathlib import Path
 import random
 import re
 import socket
@@ -87,6 +88,29 @@ def _retry_delay(attempt: int, retry_after: str = "") -> float:
     return FETCH_RETRY_BACKOFF * (2**attempt) + random.uniform(0, FETCH_RETRY_BACKOFF)
 
 
+APPLE_CATALOGUE = "https://gdmf.apple.com/v2/pmv"
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def _open_request(req, timeout):
+    try:
+        return urllib.request.urlopen(req, timeout=_remaining(timeout))
+    except urllib.error.URLError as exc:
+        if req.full_url != APPLE_CATALOGUE or not isinstance(exc.reason, ssl.SSLCertVerificationError):
+            raise
+        # Some Linux trust stores omit Apple Root CA. Scope the extra trust
+        # to this single endpoint, including on redirects.
+        context = ssl.create_default_context(cafile=Path(__file__).with_name("apple-root.pem"))
+        opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), _NoRedirect())
+        _metric("requests")
+        _metric("apple_ca_retries")
+        return opener.open(req, timeout=_remaining(timeout))
+
+
 def _download(url: str, timeout: int) -> bytes:
     parsed = urllib.parse.urlparse(url)
     if parsed.scheme not in {"https", "http"} or not parsed.hostname:
@@ -114,7 +138,7 @@ def _download(url: str, timeout: int) -> bytes:
         started = time.monotonic()
         try:
             _metric("requests")
-            with urllib.request.urlopen(req, timeout=_remaining(timeout)) as response:
+            with _open_request(req, timeout) as response:
                 data = response.read(MAX_RESPONSE_BYTES + 1)
                 _metric("bytes_downloaded", len(data))
                 if len(data) > MAX_RESPONSE_BYTES:

@@ -28,6 +28,8 @@ def build_device_health(result: dict[str, Any], prior: dict[str, Any], run_now: 
     if healthy and result.get("used_fallback") and vendor == "static" and isinstance(used_source, dict):
         health.update(
             status="manual_fallback",
+            consecutive_failures=int(prior.get("consecutive_failures") or 0) + 1,
+            last_error_type="automatic_check_failed",
             last_success_utc=str(prior.get("last_success_utc") or ""),
             manual_verified_utc=str(used_source.get("manual_verified_utc") or ""),
             last_error_reason=str(result.get("fallback_reason") or ""),

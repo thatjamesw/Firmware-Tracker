@@ -115,7 +115,33 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(result["releases"][0]["version"], "4.00")
 
     def test_unpublished_sony_lens_checks_both_sources(self):
-        with patch.object(sony, "fetch_bytes", side_effect=[catalogue("SEL1635GM2", ""), b"No downloads"]):
+        with patch.object(sony, "fetch_bytes", side_effect=[catalogue("SEL1635GM2", ""), "model:'SEL1635GM2' <p>※現在提供されているアップデート情報はありません</p>".encode()]):
             result = self.check("sony_1635gm2")
         self.assertTrue(result["used_fallback"])
         self.assertEqual(result["status"], "ok_empty")
+
+    def test_empty_sony_response_requires_matching_model_and_notice(self):
+        for body in (b"<html>Unavailable</html>", b"model:'SEL1635GM2'",
+                     b"model:'OTHER' No downloads available"):
+            with self.subTest(body=body), patch.object(sony, "fetch_bytes", side_effect=[TimeoutError(), body]):
+                self.assertEqual(self.check("sony_1635gm2")["status"], "error")
+        with patch.object(sony, "fetch_bytes", side_effect=[b"", b"model:'SEL1635GM2' No updates available"]):
+            self.assertEqual(self.check("sony_1635gm2", prior("02"))["status"], "guardrail_rejected")
+
+    def test_catalogue_extra_trust_is_verified_and_scoped(self):
+        import network
+        import ssl
+        import urllib.error
+        import urllib.request
+        error = urllib.error.URLError(ssl.SSLCertVerificationError("unknown issuer"))
+        with patch.object(urllib.request, "urlopen", side_effect=error), patch.object(urllib.request, "build_opener") as build:
+            for url in (apple.RSS_URL, apple.LOOKUP_URL + ".other"):
+                with self.assertRaises(urllib.error.URLError):
+                    network._open_request(urllib.request.Request(url), 1)
+            build.assert_not_called()
+            network._open_request(urllib.request.Request(apple.LOOKUP_URL), 1)
+            handler, redirect = build.call_args.args
+            self.assertTrue(handler._context.check_hostname)
+            self.assertEqual(handler._context.verify_mode, ssl.CERT_REQUIRED)
+            self.assertIsNone(redirect.redirect_request(None))
+            build.return_value.open.assert_called_once()
