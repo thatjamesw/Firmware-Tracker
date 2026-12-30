@@ -104,6 +104,8 @@ th[aria-sort] .sort-button { color: var(--ink); }
 th[aria-sort] .sort-button span { color: var(--accent); }
 td { color: var(--muted); font-size: 14px; }
 .device-name, .latest-version { color: var(--ink); font-weight: 600; }
+button.device-name { border: 0; padding: 0; background: none; text-align: left; }
+button.device-name:hover { text-decoration: underline; text-underline-offset: 3px; }
 .latest-version { font-variant-numeric: tabular-nums; }
 tbody tr { transition: background .15s ease; }
 tbody tr:hover { background: var(--surface); }

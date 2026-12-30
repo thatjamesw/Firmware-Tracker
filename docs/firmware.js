@@ -1,39 +1,4 @@
-const SEEN_VERSIONS_KEY = "firmware_tracker_seen_versions_v1";
-const SEEN_SOURCE_ISSUES_KEY = "firmware_tracker_seen_source_issues_v1";
-function loadSeenVersions() {
-  try {
-    const raw = localStorage.getItem(SEEN_VERSIONS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch (_err) {
-    return {};
-  }
-}
-
-function saveSeenVersions(versionsByDevice) {
-  try {
-    localStorage.setItem(SEEN_VERSIONS_KEY, JSON.stringify(versionsByDevice));
-  } catch (_err) {
-    // Ignore localStorage errors.
-  }
-}
-
-function loadSeenSourceIssuesSignature() {
-  try {
-    return localStorage.getItem(SEEN_SOURCE_ISSUES_KEY) || "";
-  } catch (_err) {
-    return "";
-  }
-}
-
-function saveSeenSourceIssuesSignature(signature) {
-  try {
-    localStorage.setItem(SEEN_SOURCE_ISSUES_KEY, signature);
-  } catch (_err) {
-    // Ignore localStorage errors.
-  }
-}
+import {compareVersionKeys, getLatestActiveRelease, versionSortKey} from "./domain/releases.js";
 
 function ageInDays(dateText) {
   if (!dateText) return null;
@@ -54,61 +19,15 @@ function formatAge(days) {
   return `${years} year${years === 1 ? "" : "s"}`;
 }
 
-const UTC_TO_LOCAL_FORMATTER = (() => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZoneName: "short"
-    });
-  } catch (_err) {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
-  }
-})();
+const UTC_TO_LOCAL_FORMATTER = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "medium", timeStyle: "short"
+});
 
 function formatUtcAsLocalDateTime(utcIsoText) {
   if (!utcIsoText) return "";
   const parsed = new Date(utcIsoText);
   if (Number.isNaN(parsed.getTime())) return "";
   return UTC_TO_LOCAL_FORMATTER.format(parsed);
-}
-
-function versionSortKey(version) {
-  const clean = String(version || "").trim().replace(/^v/i, "");
-  // Keep the ET-8550 build order in sync with version_sort_key in scripts/domain/releases.py.
-  const epson = clean.match(/^OP(\d{2})([A-Z])([1-9ABC])$/);
-  if (epson) return [[0, "op"], [0, epson[2].toLowerCase()], [1, parseInt(epson[3], 16)], [1, Number(epson[1])]];
-  const parts = clean.match(/\d+|[A-Za-z]+/g) || [];
-  return parts.map((part) => /^\d+$/.test(part) ? [1, Number(part)] : [0, part.toLowerCase()]);
-}
-
-function compareVersionKeys(left, right) {
-  const length = Math.max(left.length, right.length);
-  for (let idx = 0; idx < length; idx += 1) {
-    const a = left[idx] || [0, ""];
-    const b = right[idx] || [0, ""];
-    if (a[0] !== b[0]) return a[0] - b[0];
-    if (a[1] < b[1]) return -1;
-    if (a[1] > b[1]) return 1;
-  }
-  return 0;
-}
-
-function getLatestActiveRelease(releases) {
-  const active = releases.filter((r) => r.active === true);
-  if (!active.length) return null;
-  return active.sort(compareReleasesDesc)[0];
-}
-
-function compareReleasesDesc(a, b) {
-  const versionCompare = compareVersionKeys(versionSortKey(a.version), versionSortKey(b.version));
-  if (versionCompare !== 0) return -versionCompare;
-  const at = a.released_time ? new Date(a.released_time).getTime() : -1;
-  const bt = b.released_time ? new Date(b.released_time).getTime() : -1;
-  return bt - at;
 }
 
 function getAllRows() {
@@ -131,28 +50,6 @@ function getAllRows() {
     }
   }
   return rows;
-}
-
-function buildVersionSnapshot(rows) {
-  const snapshot = {};
-  for (const row of rows) {
-    if (!row.latest) continue;
-    snapshot[row.deviceId] = row.latest.version;
-  }
-  return snapshot;
-}
-
-function detectNewFirmware(rows) {
-  const seen = loadSeenVersions();
-  if (!Object.keys(seen).length) {
-    saveSeenVersions(buildVersionSnapshot(rows));
-    return new Set();
-  }
-  const unseen = new Set();
-  for (const {deviceId, latest} of rows) {
-    if (latest && seen[deviceId] !== latest.version) unseen.add(deviceId);
-  }
-  return unseen;
 }
 
 function getDeviceNameById(deviceId) {
@@ -183,7 +80,7 @@ function getSourceIssueSignature(issues) {
 
 const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
 const CHECK_DATE_FORMATTER = new Intl.DateTimeFormat("en-GB", {
-  day: "2-digit", month: "2-digit", year: "numeric"
+  dateStyle: "medium"
 });
 
 function sourceState(deviceId, now) {
@@ -208,6 +105,7 @@ function sourceFreshness(deviceId, now = Date.now()) {
     return {
       warning: true,
       label: review,
+      age: Number.isFinite(days) && days >= 0 ? days : null,
       detail: `${verified ? `Official version verified: ${verified}${days >= 0 ? ` (${days} days ago)` : ""}. ` : ""}${reason} Automatic updates will resume when the source is accessible.`
     };
   }
@@ -233,12 +131,15 @@ function sourceFreshness(deviceId, now = Date.now()) {
 }
 
 function sourceCoverage(rows, now = Date.now()) {
-  const counts = {overdue: 0, failed: 0, missing: 0, manual: 0};
+  const counts = {overdue: 0, failed: 0, missing: 0};
+  const reviews = [];
   const recentChecks = [];
   for (const row of rows) {
     const {timestamp, manual, failed, missing, overdue} = sourceState(row.deviceId, now);
     if (manual) {
-      counts.manual += 1;
+      const {label, age} = sourceFreshness(row.deviceId, now);
+      const elapsed = age == null ? "Manual check date unavailable" : `Manual check ${age} ${age === 1 ? "day" : "days"} ago`;
+      reviews.push(`${row.deviceName || row.deviceId} · ${label} · ${elapsed}`);
       continue;
     }
     if (failed) counts.failed += 1;
@@ -257,8 +158,8 @@ function sourceCoverage(rows, now = Date.now()) {
   if (counts.overdue) parts.push(`${counts.overdue} check${counts.overdue === 1 ? "" : "s"} overdue`);
   if (counts.failed) parts.push(`${counts.failed} check${counts.failed === 1 ? "" : "s"} failed`);
   if (counts.missing) parts.push(`${counts.missing} not checked yet`);
-  if (counts.manual) parts.push(`${counts.manual} manually verified`);
-  return {text: parts.join(" · ") || "No devices checked", warning: Boolean(counts.overdue || counts.failed || counts.missing)};
+  parts.push(...reviews);
+  return {text: parts.join(" · ") || "No devices checked", warning: Boolean(counts.overdue || counts.failed || counts.missing || reviews.length)};
 }
 
 function filteredRows(rows, state) {
@@ -305,3 +206,9 @@ function getDeviceDownloadPage(deviceId) {
   const url = TRACKER_CONFIG.device_download_pages?.[deviceId] || "";
   return /^https?:\/\//i.test(url) ? url : "";
 }
+
+export {
+  STALE_AFTER_MS, compareRows, filteredRows, formatAge, formatUtcAsLocalDateTime,
+  getAllRows, getDeviceDownloadPage, getDeviceNameById, getSourceIssueSignature,
+  sourceCoverage, sourceFreshness
+};
