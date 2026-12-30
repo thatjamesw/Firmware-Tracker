@@ -1,21 +1,16 @@
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const path = require('node:path');
+const firmware = require('../docs/firmware.js');
+const storage = require('../docs/storage.js');
+const releases = require('../docs/domain/releases.js');
+const signals = require('../docs/signals.js');
+const {releaseMarkup} = require('../docs/app.js');
 
 function app() {
-  const storage = new Map();
-  const context = vm.createContext({
-    TRACKER_CONFIG: {},
-    localStorage: {getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v)},
-    Intl, Date,
-  });
-  for (const filename of ['firmware.js', 'signals.js', 'app.js']) {
-    const source = fs.readFileSync(path.join(__dirname, '../docs', filename), 'utf8');
-    vm.runInContext(source, context, {filename});
-  }
-  return context;
+  const values = new Map();
+  globalThis.TRACKER_CONFIG = {};
+  globalThis.localStorage = {getItem: k => values.get(k) ?? null, setItem: (k,v) => values.set(k,v)};
+  return {...firmware, ...storage, ...releases, ...signals, releaseMarkup, TRACKER_CONFIG};
 }
 const row = (deviceId, version) => ({deviceId, latest: version ? {version} : null});
 
@@ -159,13 +154,13 @@ test('ET-8550 firmware history orders the build year and month before the day', 
 
 test('daily signals rotate through unique messages with two coffee themes per week', () => {
   const ctx = app();
-  const signals = vm.runInContext('DAILY_SIGNALS', ctx);
-  const sizes = vm.runInContext('SIGNAL_SETS.map(set => set.length)', ctx);
+  const signals = ctx.DAILY_SIGNALS;
+  const sizes = ctx.SIGNAL_SETS.map(set => set.length);
   assert.ok(sizes.every(size => size === 100));
   assert.equal(new Set(signals).size, 700);
   const week = Array.from({length: 7}, (_, day) =>
     signals[ctx.dailySignalIndex(new Date(2026, 11, 20 + day))]);
-  const [brewing, coffeeBreak] = vm.runInContext('SIGNAL_SETS.slice(3, 5)', ctx);
+  const [brewing, coffeeBreak] = ctx.SIGNAL_SETS.slice(3, 5);
   for (const theme of [brewing, coffeeBreak]) {
     assert.equal(week.filter(message => theme.includes(message)).length, 1);
   }

@@ -1,3 +1,16 @@
+import {compareReleasesDesc, getLatestActiveRelease} from "./domain/releases.js";
+import {
+  STALE_AFTER_MS, compareRows, filteredRows, formatAge, formatUtcAsLocalDateTime,
+  getAllRows, getDeviceDownloadPage, getDeviceNameById, getSourceIssueSignature,
+  sourceCoverage, sourceFreshness
+} from "./firmware.js";
+import {
+  buildVersionSnapshot, detectNewFirmware, loadSeenSourceIssuesSignature,
+  loadSeenVersions, saveSeenSourceIssuesSignature, saveSeenVersions
+} from "./storage.js";
+import {initSignalControls, tuneSignal} from "./signals.js";
+import {tableBody} from "./ui/table.js";
+
 function escapeHtml(value) {
   return String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -126,38 +139,7 @@ function renderTable() {
     tuneSignal();
     return;
   }
-  const table = document.createElement("table");
-  const caption = document.createElement("caption");
-  caption.className = "sr-only";
-  caption.textContent = "Tracked firmware. Use the column buttons or Sort by to change the order.";
-  table.appendChild(caption);
-  const thead = document.createElement("thead");
-  const hr = document.createElement("tr");
-  const headers = [["Category", "category"], ["Device", "name"], ["Latest", "version"], ["Released", "date"], ["Age", "age"], ["Source", null], ["Details", null]];
-  for (const [title, key] of headers) {
-    const th = document.createElement("th");
-    th.scope = "col";
-    if (key) {
-      const active = uiState.sortKey === key;
-      if (active) th.setAttribute("aria-sort", uiState.sortDir === "asc" ? "ascending" : "descending");
-      const button = document.createElement("button");
-      button.className = "sort-button";
-      button.id = `sort-${key}`;
-      button.innerHTML = `${title} <span aria-hidden="true">${active ? (uiState.sortDir === "asc" ? "↑" : "↓") : "↕"}</span>`;
-      button.setAttribute("aria-label", `Sort by ${title.toLowerCase()}`);
-      button.addEventListener("click", () => {
-        uiState.sortDir = uiState.sortKey === key && uiState.sortDir === "asc" ? "desc" : "asc";
-        uiState.sortKey = key;
-        renderTable();
-        document.getElementById(`sort-${key}`).focus();
-      });
-      th.appendChild(button);
-    } else th.textContent = title;
-    hr.appendChild(th);
-  }
-  thead.appendChild(hr);
-  table.appendChild(thead);
-  const tbody = document.createElement("tbody");
+  const tbody = tableBody(uiState, renderTable);
   const rows = filteredRows(uiState.rows, uiState).sort((a,b) => compareRows(a,b,uiState.sortKey,uiState.sortDir));
   for (const row of rows) {
     const tr = document.createElement("tr");
@@ -178,9 +160,7 @@ function renderTable() {
     tr.querySelector("button").addEventListener("click", () => renderModal(row.deviceId, row.deviceName, row.releases));
     tbody.appendChild(tr);
   }
-  table.appendChild(tbody);
   const container = document.getElementById("table-container");
-  container.replaceChildren(table);
   container.hidden = rows.length === 0;
   document.getElementById("empty-results").hidden = rows.length !== 0;
   document.getElementById("result-count").textContent = `${rows.length} of ${total} device${total === 1 ? "" : "s"}`;
@@ -265,3 +245,5 @@ function initApp() {
 }
 
 if (typeof document !== "undefined") initApp();
+
+export {releaseMarkup};

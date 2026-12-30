@@ -225,3 +225,5 @@ function initSignalControls() {
     tune.focus();
   });
 }
+
+export {DAILY_SIGNALS, SIGNAL_SETS, dailySignalIndex, initSignalControls, tuneSignal};
