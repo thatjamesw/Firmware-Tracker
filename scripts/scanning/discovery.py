@@ -3,7 +3,7 @@
 import hashlib
 from datetime import datetime
 
-from releases import compare_versions, get_latest_active_release, version_sort_key
+from domain.releases import compare_versions, get_latest_active_release, version_sort_key
 from sources import apple, dji, godox, tplink
 
 DOWNLOAD_EVIDENCE = {

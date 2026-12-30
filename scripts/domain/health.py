@@ -80,9 +80,9 @@ def refresh_totals(status: dict, *, full_scan: bool) -> None:
     status["max_issue_streak_days"] = max(status["issue_streaks"].values(), default=0)
 
 
-def build_sync_status(results: list[dict], prior_sync_status: dict | None = None) -> dict:
+def build_sync_status(results: list[dict], prior_sync_status: dict | None = None, *, now: str | None = None) -> dict:
     prior = prior_sync_status or {}
-    now = utc_now()
+    now = now or utc_now()
     status = {
         "last_run_utc": now,
         "device_health": {},

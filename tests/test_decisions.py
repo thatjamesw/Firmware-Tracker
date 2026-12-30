@@ -6,8 +6,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import network
-from decisions import Action, decide_release
+from infrastructure import http as network
+from domain.decisions import Action, decide_release
 from tests.release_fixture import release
 
 

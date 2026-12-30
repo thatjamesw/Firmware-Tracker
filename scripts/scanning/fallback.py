@@ -1,17 +1,23 @@
-"""Per-device attempts and fallback selection, shared by scans and edits."""
+"""Select the first usable release, retaining evidence for each attempted source."""
 
-import time
 from typing import Any
 
-from health import utc_now
-from models import Attempt, Release, ScanResult
-from network import current_client, is_transient_network_error, is_http_404_error
-from releases import (
+from domain.models import Attempt, Release, ScanResult
+from infrastructure.http import is_transient_network_error, is_http_404_error
+from domain.releases import (
     compare_versions, get_latest_active_release, normalize_releases,
     should_accept_release_update, validate_releases,
 )
-from sources import ADAPTERS
-from verification import check_sources, configured_sources
+from sources.registry import ADAPTERS
+
+
+def configured_sources(source):
+    if not source:
+        return []
+    backups = source.get("fallback_sources", [])
+    if source.get("fallback_source"):
+        backups = [source["fallback_source"]]
+    return [source, *backups]
 
 
 def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[Release]:
@@ -21,47 +27,17 @@ def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[
     return adapter.fetch(device_name, source, timeout)
 
 
-def process_device(
+def select_source(
     device_id: str,
     device_name: str,
     source: dict[str, Any] | None,
     timeout: int,
     verbose: bool = False,
-    debug_devices: set[str] | None = None,
-    budget: float = 120,
-    current: list[Release] | None = None,
-    prior_health: dict | None = None,
-) -> ScanResult:
-    started = time.monotonic()
-    client = current_client()
-    with client.fetch_budget(budget):
-        observed = []
-        result = _process_device(device_id, device_name, source, timeout, verbose, debug_devices, current, observed)
-        if prior_health is not None and source:
-            def probe(alternate):
-                return _process_device(device_id, device_name, alternate, timeout)
-            check_sources(result, configured_sources(source), observed, current or [], prior_health, utc_now(), probe)
-        elapsed = time.monotonic() - started
-        fetch_elapsed = client.device_fetch_seconds()
-    result["timing"] = {
-        "total_seconds": round(elapsed, 3),
-        "fetch_seconds": round(fetch_elapsed, 3),
-        "parse_seconds": round(max(0, elapsed - fetch_elapsed), 3),
-    }
-    return result
-
-
-def _process_device(
-    device_id: str,
-    device_name: str,
-    source: dict[str, Any] | None,
-    timeout: int,
-    verbose: bool = False,
-    debug_devices: set[str] | None = None,
+    debug_devices: set[str] | frozenset[str] | None = None,
     current: list[Release] | None = None,
     observed: list[ScanResult] | None = None,
 ) -> ScanResult:
-    debug_enabled = verbose or (bool(debug_devices) and device_id in (debug_devices or set()))
+    debug_enabled = verbose or device_id in (debug_devices or ())
     debug_prefix = f"[debug {device_id}]"
     if not isinstance(source, dict):
         if debug_enabled:

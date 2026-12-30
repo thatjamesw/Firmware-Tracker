@@ -6,7 +6,8 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from manage_devices import apply_change, build_source, infer_type
+from scanning.management import apply_change, build_source
+from sources.registry import infer_type
 from sources import atomos
 
 
@@ -149,3 +150,25 @@ class ManagementTests(unittest.TestCase):
             if device_id != 'atomos_ninja_v':
                 self.assertEqual(status['device_health'][device_id], previous)
         self.assertEqual(payload['sources']['sync_status'], prior)
+
+
+class RegistryTests(unittest.TestCase):
+    def test_registry_rejects_incomplete_or_unsafe_source_configurations(self):
+        from sources.registry import validate_source
+
+        for source, message in (
+            ({"type": "unknown"}, "Unknown source"),
+            ({"type": "dji_downloads", "url": "https://user@www.dji.com/page"}, "credentials"),
+            ({"type": "atomos_support", "url": "https://atomos.com/support"}, "needs model"),
+            ({"type": "apple_support", "url": "https://support.apple.com", "kind": "beta"}, "Apple variant"),
+            ({"type": "apple_support", "url": "https://support.apple.com", "kind": "airpods"}, "exact model"),
+        ):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, message):
+                validate_source(source)
+
+    def test_unrelated_sourceforge_url_is_rejected_in_auto_and_explicit_modes(self):
+        url = "https://sourceforge.net/projects/other/rss"
+        with self.assertRaisesRegex(ValueError, "not supported automatically"):
+            infer_type(url)
+        with self.assertRaisesRegex(ValueError, "Asuswrt-Merlin RSS"):
+            build_source({"source_url": url, "source_type": "merlin_releases"}, "Router")

@@ -5,8 +5,8 @@ from email.utils import parsedate_to_datetime
 from typing import Any
 from xml.etree import ElementTree
 
-from network import fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 RELEASE_FEED_URL = re.compile(
     r"https://sourceforge\.net/projects/asuswrt-merlin/rss\?path=(?:/|%2F)([A-Z0-9_-]+)(?:/|%2F)Release",

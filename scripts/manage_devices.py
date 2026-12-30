@@ -3,185 +3,15 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import os
-import re
 import sys
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
 
-from scanner import process_device
-from validate_data import (
-    DATA_FILE, VENDOR_DOMAINS, list_tracked_devices, parse_data, validate_data, validate_source,
-)
-from decisions import Action, decide_release
-from health import update_health
-from network import configure_fetch
-from sources.common import write_json_atomic
-from sources.merlin import RELEASE_FEED_URL as MERLIN_RELEASE_FEED_URL
-from sources.pihole import RELEASES_URL as PIHOLE_RELEASES_URL
-
-DEFAULT_CATEGORIES = {
-    "sony_cscs": "Cameras", "atomos_support": "Cameras", "godox_listing": "Lighting",
-    "apple_support": "Apple", "bambu_wiki": "3D Printer", "tplink_downloads": "Networking",
-    "playstation_support": "Gaming", "pihole_releases": "Networking", "byd_release_notes": "Vehicles",
-    "merlin_releases": "Networking",
-    "epson_downloads": "Printing", "epson_japan_firmware": "Printing",
-    "final_cut_downloads": "Creative software", "resolve_downloads": "Creative software",
-    "lightroom_downloads": "Creative software", "calibrite_downloads": "Creative software",
-}
-
-
-def slug(value: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "_", value.lower()).strip("_")
-
-
-def clean(value, label: str, limit: int = 300) -> str:
-    value = str(value or "").strip()
-    if len(value) > limit or any(ord(c) < 32 for c in value):
-        raise ValueError(f"{label} must be a single line of at most {limit} characters")
-    return value
-
-
-def infer_type(url: str) -> str:
-    host = (urlparse(url).hostname or "").lower()
-    for kind, domains in VENDOR_DOMAINS.items():
-        if kind == "pihole_releases" and not PIHOLE_RELEASES_URL.fullmatch(url):
-            continue
-        if kind == "merlin_releases" and not MERLIN_RELEASE_FEED_URL.fullmatch(url):
-            continue
-        if any(host == d or host.endswith("." + d) for d in domains):
-            return kind
-    raise ValueError("This vendor is not supported automatically. Choose static for a manual entry.")
-
-
-def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
-    existing = existing or {}
-    url = form.get("source_url") or existing.get("url") or existing.get("page_url", "")
-    kind = form.get("source_type", "auto")
-    if kind in {"", "auto"}:
-        kind = existing.get("type") or infer_type(url)
-    source = copy.deepcopy(existing) if kind == existing.get("type") else {"type": kind}
-    source["type"] = kind
-    if form.get("source_url") or not existing:
-        source["page_url"] = url
-        if kind != "static":
-            source["url"] = url
-        # A new URL replaces the old feed, including its old fallback routes.
-        source.pop("fallback_sources", None)
-        source.pop("fallback_source", None)
-    model, variant = form.get("model", ""), form.get("variant", "")
-    if kind == "dji_downloads":
-        source["model"] = model or source.get("model") or re.sub(r"^DJI\s+", "", name, flags=re.I)
-    elif kind == "sony_cscs":
-        query_model = parse_qs(urlparse(url).query).get("mdl", [""])[0]
-        source["mdl"] = model or source.get("mdl") or query_model
-        source.setdefault("lang", "en")
-        source.setdefault("area", "us")
-        if source.get("fallback_source", {}).get("type") == "sony_cscs":
-            source["fallback_source"]["mdl"] = source["mdl"]
-    elif kind == "epson_downloads":
-        source["kind"] = variant or source.get("kind", "")
-        if source["kind"] != "Firmware Updater":
-            source.pop("fallback_source", None)
-        source["os"] = parse_qs(urlparse(url).query).get("selected-os", [""])[0]
-    elif kind == "godox_listing":
-        source["title_contains"] = model or source.get("title_contains", "")
-    elif kind == "apple_support":
-        source["kind"] = variant.lower() or source.get("kind") or (name.lower() if name.lower() in {"ios", "macos", "watchos"} else "airpods")
-        # A platform edit must not leave the old platform in a fallback.
-        for backup in source.get("fallback_sources", []) + [source.get("fallback_source", {})]:
-            if backup.get("type") == "apple_support":
-                backup["kind"] = source["kind"]
-        if source["kind"] == "airpods":
-            source["model"] = model or source.get("model") or name
-            if source.get("fallback_source", {}).get("kind") == "airpods":
-                source["fallback_source"]["model"] = source["model"]
-    elif kind == "atomos_support":
-        product_model = model or source.get("model")
-        if product_model:
-            source["model"] = product_model
-        elif not variant and not source.get("article_id"):
-            source["model"] = re.sub(r"^Atomos\s+", "", name, flags=re.I)
-        if variant:
-            source["article_id"] = variant
-    elif kind == "bambu_wiki":
-        source["series"] = variant.upper() or source.get("series", "")
-    elif kind == "tplink_downloads":
-        source["model"] = model or source.get("model", "")
-        source["hardware_version"] = variant.upper() or source.get("hardware_version", "")
-    elif kind == "static":
-        release = source.setdefault("release", {"version": "", "released_time": "", "release_note": {"en": ""}, "active": True, "arb": None})
-        if form.get("manual_version"):
-            release["version"] = form["manual_version"]
-        if form.get("manual_note"):
-            release["release_note"] = {"en": form["manual_note"]}
-        if not release["version"]:
-            raise ValueError("Static entries need a manual version or status, e.g. App-managed")
-    empty_policy = form.get("empty_policy", "keep")
-    if empty_policy not in {"keep", "allow", "reject", ""}:
-        raise ValueError("Unknown empty-result policy")
-    if empty_policy in {"allow", "reject"}:
-        source["allow_empty"] = empty_policy == "allow"
-    if not url:
-        raise ValueError("Use an official HTTPS support/download page")
-    validate_source(source)
-    return source
-
-
-def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dict, dict]:
-    form = {k: clean(v, k, 2000 if k == "manual_note" else 300) for k, v in form.items()}
-    updated = copy.deepcopy(payload)
-    tracked = list_tracked_devices(updated)
-    action = form.get("action", "add")
-    if action not in {"add", "update", "remove"}:
-        raise ValueError("Action must be add, update, or remove")
-    name = form.get("name", "")
-    device_id = form.get("device_id") or (slug(name) if action == "add" else "")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", device_id):
-        raise ValueError("Supply a device ID (letters, digits, underscores, hyphens); adding can generate it from the name")
-    if action == "add" and (device_id in tracked or device_id in updated["sources"]["device_sources"] or device_id in updated["firmware_index"]):
-        raise ValueError(f"Device ID {device_id} already exists; use update")
-    if action != "add" and device_id not in tracked:
-        raise ValueError(f"Unknown device ID: {device_id}")
-    name = name or tracked.get(device_id, "")
-    if not name:
-        raise ValueError("A device name is required")
-    old_category = next((key for key, c in updated["categories"].items() if device_id in c["devices"]), None)
-    if action == "remove":
-        del updated["categories"][old_category]["devices"][device_id]
-        updated["sources"]["device_sources"].pop(device_id, None)
-        updated["firmware_index"].pop(device_id, None)
-        update_health(updated, device_id, None)
-        report = {"action": action, "device_id": device_id, "name": name, "status": "removed"}
-    else:
-        existing = copy.deepcopy(updated["sources"]["device_sources"].get(device_id))
-        if existing and existing.get("type") == "dji_downloads":
-            existing.setdefault("model", re.sub(r"^DJI\s+", "", tracked[device_id], flags=re.I))
-        source = build_source(form, name, existing)
-        category = form.get("category") or old_category or DEFAULT_CATEGORIES.get(source["type"], "Cameras")
-        category_id = next((key for key, c in updated["categories"].items() if category.lower() in {key.lower(), c["title"].lower()}), slug(category))
-        if not category_id:
-            raise ValueError("Category must contain letters or numbers")
-        current = updated["firmware_index"].get(device_id, {}).get("releases", [])
-        prior = updated["sources"].get("sync_status", {}).get("device_health", {}).get(device_id, {})
-        result = checker(device_id, name, source, 20, current=current, prior_health=prior)
-        if result["status"] not in {"ok", "ok_empty"}:
-            raise ValueError(f"Source check failed ({result['status']}): {result['reason']}. No files changed.")
-        decision = decide_release(current, result, source)
-        if decision.action in {Action.REJECT, Action.REVIEW}:
-            raise ValueError(f"Source check rejected: {decision.reason}. No files changed.")
-        releases = decision.releases
-        if old_category:
-            del updated["categories"][old_category]["devices"][device_id]
-        updated["categories"].setdefault(category_id, {"title": category, "devices": {}})["devices"][device_id] = name
-        updated["sources"]["device_sources"][device_id] = source
-        updated["firmware_index"][device_id] = {"releases": releases}
-        update_health(updated, device_id, result)
-        report = {"action": action, "device_id": device_id, "name": name, "category": category_id, "source": source, "status": result["status"], "detected_releases": result["releases"]}
-    validate_data(updated)
-    return updated, report
+from infrastructure.http import ScanClient
+from infrastructure.repository import DeviceSnapshot
+from infrastructure.validation import DATA_FILE
+from scanning.management import apply_change
 
 
 def main() -> int:
@@ -192,10 +22,9 @@ def main() -> int:
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
     form = json.loads(args.form_json.read_text() if args.form_json else os.environ.get("DEVICE_FORM_JSON", "{}"))
-    original = args.data_file.read_text(encoding="utf-8")
-    payload = parse_data(original)
-    configure_fetch(2, 1.5)
-    updated, report = apply_change(payload, form)
+    snapshot = DeviceSnapshot.load(args.data_file)
+    with ScanClient(retries=2).bound():
+        updated, report = apply_change(snapshot.payload, form)
     rendered = json.dumps(report, indent=2, ensure_ascii=True) + "\n"
     print(rendered)
     if args.report:
@@ -204,9 +33,7 @@ def main() -> int:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
             out.write(f"device_id={report['device_id']}\naction={report['action']}\n")
     if not args.dry_run:
-        if args.data_file.read_text(encoding="utf-8") != original:
-            raise ValueError("Device data changed during the source check; retry against the latest file")
-        write_json_atomic(args.data_file, updated)
+        snapshot.save(updated)
     return 0
 
 

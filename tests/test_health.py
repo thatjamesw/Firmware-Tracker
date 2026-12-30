@@ -3,8 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from health import build_sync_status
-from manage_devices import update_health
+from domain.health import build_sync_status, update_health
 
 
 class HealthTests(unittest.TestCase):
@@ -46,7 +45,7 @@ class HealthTests(unittest.TestCase):
         self.assertEqual(status["device_health"]["wa520"]["consecutive_failures"], 0)
 
     def test_manual_fallback_counts_failed_live_scans_and_keeps_review_warning(self):
-        from sync_report import render_report
+        from reporting.sync_report import render_report
         result = dict(device_id="cam", status="ok", vendor="static", used_fallback=True,
                       used_source={}, fallback_reason="blocked" * 60)
         status = build_sync_status([result], build_sync_status([result]))

@@ -9,8 +9,8 @@ from typing import Any
 from pypdf import PdfReader
 
 from .common import filename_versions, as_iso_date, normalize_space, parse_html
-from network import cached_response, fetch_bytes
-from releases import make_release_candidate, normalize_releases, resolve_release_candidates
+from infrastructure.http import cached_response, fetch_bytes
+from domain.releases import make_release_candidate, normalize_releases, resolve_release_candidates
 
 
 def parse_dji_release_note_items(downloads_html: str) -> list[dict[str, str]]:

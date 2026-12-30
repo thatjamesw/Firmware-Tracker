@@ -5,8 +5,8 @@ from pathlib import Path
 from jsonschema import Draft202012Validator, ValidationError
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from validate_data import SCHEMA, validate_payload_schema, validate_data, parse_data
-from health import build_sync_status
+from infrastructure.validation import SCHEMA, validate_payload_schema, validate_data, parse_data
+from domain.health import build_sync_status
 
 
 class DataTests(unittest.TestCase):
@@ -83,7 +83,7 @@ class DataTests(unittest.TestCase):
 
     def test_sync_report_distinguishes_history_and_version_changes(self):
         from copy import deepcopy
-        from sync_report import render_report
+        from reporting.sync_report import render_report
 
         self.data["sources"]["sync_status"] = build_sync_status(
             [{"device_id": "mini", "vendor": "dji", "status": "ok"}])

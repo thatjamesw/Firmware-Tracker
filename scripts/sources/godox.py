@@ -5,8 +5,8 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from .common import download_paths, filename_versions, extract_attr, html_to_text, parse_human_date_to_iso
-from network import cached_response, fetch_bytes
-from releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import cached_response, fetch_bytes
+from domain.releases import make_release_candidate, resolve_release_candidates
 
 
 def listing_urls(source: dict):

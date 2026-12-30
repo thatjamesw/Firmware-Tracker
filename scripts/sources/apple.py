@@ -7,8 +7,8 @@ from xml.etree import ElementTree
 from typing import Any
 
 from .common import html_to_text, parse_human_date_to_iso, parse_html
-from network import APPLE_CATALOGUE, cached_response, fetch_bytes
-from releases import compare_versions, make_release_candidate, resolve_release_candidates
+from infrastructure.http import APPLE_CATALOGUE, cached_response, fetch_bytes
+from domain.releases import compare_versions, make_release_candidate, resolve_release_candidates
 
 
 DATE_RE = re.compile(r"\b([0-9]{1,2}\s+[A-Za-z]{3,9}\s+[0-9]{4})\b")

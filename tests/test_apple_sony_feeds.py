@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import scanner as sync
-from releases import prepare_release_update
+from scanning import scanner as sync
+from domain.releases import prepare_release_update
 from sources import apple, sony
 
 
@@ -130,7 +130,7 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(self.check("sony_1635gm2", prior("02"))["status"], "guardrail_rejected")
 
     def test_catalogue_extra_trust_is_verified_and_scoped(self):
-        import network
+        from infrastructure import http as network
         import ssl
         import urllib.error
         import urllib.request

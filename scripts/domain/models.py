@@ -1,5 +1,6 @@
 """JSON contracts shared by adapters, scan policy and persistence."""
 
+from dataclasses import dataclass, field
 from typing import Any, NotRequired, TypedDict
 
 
@@ -42,3 +43,26 @@ class ScanResult(TypedDict):
     comparison_utc: NotRequired[str]
     conflicting_sources: NotRequired[list[str]]
     timing: NotRequired[dict[str, float]]
+
+
+def list_tracked_devices(payload: dict) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for category in payload.get("categories", {}).values():
+        for device_id, device_name in category.get("devices", {}).items():
+            if device_id in out:
+                raise ValueError(f"{device_id} appears in multiple categories")
+            out[device_id] = device_name
+    return out
+
+
+@dataclass
+class ScanPlan:
+    payload: dict
+    results: list[ScanResult]
+    updates: list[str] = field(default_factory=list)
+    metadata: list[str] = field(default_factory=list)
+    regressions: list[str] = field(default_factory=list)
+
+    @property
+    def status(self) -> dict:
+        return self.payload["sources"]["sync_status"]

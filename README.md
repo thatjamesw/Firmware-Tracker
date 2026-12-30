@@ -71,19 +71,33 @@ takes priority whenever automated access is available again.
 
 | Change | File |
 | --- | --- |
-| CLI, parallel scan and reporting | `scripts/fetch_firmware_details.py` |
-| Per-device attempts and fallback order | `scripts/scanner.py` |
-| Secondary checks and endpoint health | `scripts/verification.py` |
-| Release publication decisions and data types | `scripts/decisions.py`, `scripts/models.py` |
-| Adapter registry and capabilities | `scripts/sources/__init__.py` |
-| HTTP retries, time budgets and shared responses | `scripts/network.py` |
-| Version comparisons, release validation and history | `scripts/releases.py` |
-| Device and vendor health for scans and edits | `scripts/health.py` |
-| Manufacturer parsing and cached evidence extraction | `scripts/sources/<vendor>.py` |
-| Advisory comparisons and fingerprints | `scripts/discovery.py` |
+| Scan command and publication options | `scripts/fetch_firmware_details.py` |
+| Parallel scans | `scripts/scanning/pipeline.py` |
+| Device edits and source previews | `scripts/scanning/management.py` |
+| Per-device attempts and fallback order | `scripts/scanning/scanner.py`, `scripts/scanning/fallback.py` |
+| Secondary checks and advisory findings | `scripts/scanning/verification.py`, `scripts/scanning/discovery.py` |
+| Release decisions and shared types | `scripts/domain/decisions.py`, `scripts/domain/models.py` |
+| Version comparisons, validation and history | `scripts/domain/releases.py` |
+| Device and vendor health | `scripts/domain/health.py` |
+| Adapter registry and manufacturer parsing | `scripts/sources/registry.py`, `scripts/sources/<vendor>.py` |
+| HTTP retries, budgets and shared responses | `scripts/infrastructure/http.py` |
+| Data validation, snapshots and atomic saves | `scripts/infrastructure/validation.py`, `scripts/infrastructure/repository.py` |
+| Console, Actions and PR reports | `scripts/reporting/summary.py`, `scripts/reporting/sync_report.py` |
 | Device filtering, sorting, freshness and seen versions | `docs/firmware.js` |
 | Daily messages and tuning controls | `docs/signals.js` |
 | Browser UI and event handling | `docs/app.js` |
+
+The commands under `scripts/` connect the packages. The scanner collects one
+observation per device. The domain code proposes an update in memory, keeping
+the original observations and stored data intact. The CLI decides whether to
+publish it. Both scans and edits validate the proposed JSON and compare the
+original file contents immediately before replacing the file. If another edit
+is detected, rerun the command against the newer data.
+
+The `domain` package depends only on the Python standard library. Reporting
+uses the domain types and returns strings. Keep vendor requests, file reads and
+writes out of both packages. Source domains, default categories and required
+fields live with their parser registrations in `sources/registry.py`.
 
 Each scan creates a `ScanClient`. Its worker pool shares responses, request limits
 and metrics within the scan. Each worker has a separate device deadline. Adapters
@@ -440,7 +454,7 @@ higher historical versions as inactive so the corrected version becomes latest.
 
 If system trust fails for Apple's exact public catalogue URL, the scanner retries with
 [Apple Root CA](https://www.apple.com/appleca/AppleIncRootCertificate.cer) from
-`scripts/apple-root.pem`. The retry checks the hostname and certificate chain and refuses
+`scripts/infrastructure/apple-root.pem`. The retry checks the hostname and certificate chain and refuses
 redirects. The SHA-256 fingerprint is
 `B0B1730ECBC7FF4505142C49F1295E6EDA6BCAED7E2C68C5BE91B5A11001F024`.
 Review the root before its February 2035 expiry or if Apple rotates the chain.
