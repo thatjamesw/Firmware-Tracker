@@ -143,11 +143,11 @@ test('coverage reflects device checks rather than the global scan timestamp', ()
     recent: {status:'ok', last_success_utc:new Date(now - 2 * 86400000).toISOString()},
   }};
   const coverage = ctx.sourceCoverage(['healthy','empty','failed','stale','manual','recent','missing'].map(deviceId => ({deviceId})), now);
-  const date = new Date(current).toLocaleDateString('en-GB', {day:'2-digit', month:'2-digit', year:'numeric'});
-  assert.equal(coverage.text, `2 devices checked ${date} · 1 checked recently · 1 check overdue · 1 check failed · 1 not checked yet · 1 manually verified`);
+  const date = new Date(current).toLocaleDateString('en-GB', {dateStyle:'medium'});
+  assert.equal(coverage.text, `2 devices checked ${date} · 1 checked recently · 1 check overdue · 1 check failed · 1 not checked yet · manual · Review required · Manual check date unavailable`);
   assert.equal(coverage.warning, true);
   assert.equal(ctx.sourceCoverage([{deviceId:'healthy'}], now).warning, false);
-  assert.equal(ctx.sourceCoverage(['healthy', 'recent', 'manual'].map(deviceId => ({deviceId})), now).warning, false);
+  assert.equal(ctx.sourceCoverage(['healthy', 'recent', 'manual'].map(deviceId => ({deviceId})), now).warning, true);
 });
 
 test('ET-8550 firmware history orders the build year and month before the day', () => {
