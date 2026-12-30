@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from .common import parse_html
 from infrastructure.http import fetch_bytes
 from domain.releases import make_release_candidate, resolve_release_candidates
+from infrastructure.http import parse_once
 
 VERSION = r"\d+(?:\.\d+){1,3}"
 
@@ -59,8 +60,12 @@ def sync_epson_japan(source, timeout):
     )], source)
 
 
+def epson_catalogue(data: bytes):
+    return parse_html(data.decode())
+
+
 def sync_epson(source, timeout):
-    page = parse_html(fetch_bytes(source["url"], timeout).decode())
+    page = parse_once(epson_catalogue, fetch_bytes(source["url"], timeout))
     selected = page.select_one("#operating-system option[selected]")
     if not page.title or not selected or selected.get("value") != source["os"] or "ET-8550" not in page.title.get_text():
         return []

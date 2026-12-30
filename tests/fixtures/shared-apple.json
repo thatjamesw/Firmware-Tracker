@@ -1,0 +1,8 @@
+{
+  "PublicAssetSets": {
+    "iOS": [
+      {"ProductVersion":"27.1","SupportedDevices":["iPhone17,1"],"PostingDate":"2026-12-14"},
+      {"ProductVersion":"27.2","SupportedDevices":["Watch8,1"],"PostingDate":"2026-12-15"}
+    ]
+  }
+}
