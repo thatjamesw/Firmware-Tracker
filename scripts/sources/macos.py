@@ -5,7 +5,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-from .common import parse_html
+from .common import ListingAbsent, parse_html
 from infrastructure.http import fetch_bytes
 from domain.releases import make_release_candidate, resolve_release_candidates
 
@@ -63,20 +63,27 @@ def sync_epson(source, timeout):
     page = parse_html(fetch_bytes(source["url"], timeout).decode())
     selected = page.select_one("#operating-system option[selected]")
     if not page.title or not selected or selected.get("value") != source["os"] or "ET-8550" not in page.title.get_text():
-        return []
+        raise ValueError("Epson page does not match ET-8550 and requested operating system")
     component = source["kind"]
     pattern = EPSON_BUILD if component == "Firmware Updater" else VERSION
     releases = []
+    labels = []
     for row in page.select(".support-resource"):
         title = row.select_one(".support-resource__title")
         if not title:
             continue
         label = title.get_text(strip=True)
+        labels.append(label)
         match = re.fullmatch(rf"{re.escape(component)} \(v({pattern})\)", label, re.I)
         fields = [el.get_text(strip=True) for el in row.select(".support-resource__attribute")]
         if match and len(fields) >= 4 and fields[3] == ".dmg":
             date = datetime.strptime(fields[1], "%d-%b-%Y").date().isoformat()
             releases.append(candidate(source, match[1], date, label, f"ET-8550 • {source['os']} (.dmg)"))
+    if not releases and component == "Firmware Updater":
+        known = any(label.startswith(("Driver (v", "EPSON Scan 2 (v", "Epson Software updater (v")) for label in labels)
+        if not known or any(label.lower().startswith("firmware updater") for label in labels):
+            raise ValueError("Unrecognised Epson firmware listing or catalogue layout")
+        raise ListingAbsent("Epson EU catalogue has no Firmware Updater for the selected OS")
     return resolve_release_candidates(releases, source)
 
 

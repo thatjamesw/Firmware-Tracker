@@ -57,3 +57,19 @@ class HealthTests(unittest.TestCase):
         self.assertIn("Attention required: 93 days", report)
         recovered = build_sync_status([dict(device_id="cam", vendor="atomos", status="ok")], status)
         self.assertEqual(recovered["device_health"]["cam"]["consecutive_failures"], 0)
+
+    def test_issue_days_use_utc_dates_while_attempts_count_every_run(self):
+        failure = dict(device_id="cam", vendor="sony", status="error", reason="broken")
+        status = {}
+        for attempt, (now, days) in enumerate([
+            ("2026-12-01T23:00:00Z", 1),
+            ("2026-12-02T00:30:00+01:00", 1),
+            ("2026-12-02T00:00:00Z", 2),
+            ("2026-12-05T00:00:00Z", 5),
+        ], 1):
+            status = build_sync_status([failure], status, now=now)
+            self.assertEqual(status["device_health"]["cam"]["consecutive_failures"], attempt)
+            self.assertEqual(status["issues"][0]["streak_days"], days)
+            self.assertEqual(status["max_issue_streak_days"], days)
+        status = build_sync_status([dict(failure, status="ok")], status)
+        self.assertEqual(build_sync_status([failure], status)["max_issue_streak_days"], 1)

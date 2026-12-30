@@ -8,6 +8,10 @@ from urllib.parse import unquote, urlsplit
 from bs4 import BeautifulSoup
 
 
+class ListingAbsent(Exception):
+    """Recognised catalogue without a listing. Require another source for a decision."""
+
+
 def parse_html(value: str) -> BeautifulSoup:
     return BeautifulSoup(value, "html.parser")
 

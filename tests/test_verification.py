@@ -64,6 +64,15 @@ class VerificationTests(unittest.TestCase):
         self.check(releases("1.0"), releases("2.0"), day=9)
         self.assertEqual(self.prior["verification"], "conflict")
 
+    def test_unavailable_is_retried_until_confirmed(self):
+        for failure in (TimeoutError(), ValueError("parse failed"), []):
+            self.prior = {}
+            self.check(releases("1.0"), failure)
+            self.assertEqual(self.prior["verification"], "unavailable")
+            self.check(releases("1.0"), releases("1.0"), day=2)
+            self.assertEqual(self.prior["verification"], "confirmed")
+            self.check(releases("1.0"), day=3)
+
     def test_streaks_are_independent_and_reset_after_recovery(self):
         for day in range(1, 4):
             result, status = self.check(TimeoutError(), releases("1.0"), day=day)
