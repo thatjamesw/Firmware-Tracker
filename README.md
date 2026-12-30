@@ -83,7 +83,10 @@ takes priority whenever automated access is available again.
 | HTTP retries, budgets and shared responses | `scripts/infrastructure/http.py` |
 | Data validation, snapshots and atomic saves | `scripts/infrastructure/validation.py`, `scripts/infrastructure/repository.py` |
 | Console, Actions and PR reports | `scripts/reporting/summary.py`, `scripts/reporting/sync_report.py` |
-| Device filtering, sorting, freshness and seen versions | `docs/firmware.js` |
+| Device filtering, sorting and freshness | `docs/firmware.js` |
+| Version ordering and release selection | `docs/domain/releases.js` |
+| Seen releases and dismissed warnings | `docs/storage.js` |
+| Sortable table controls | `docs/ui/table.js` |
 | Daily messages and tuning controls | `docs/signals.js` |
 | Browser UI and event handling | `docs/app.js` |
 
@@ -105,8 +108,7 @@ use `fetch_bytes` to access the client bound to their worker. Register parsers i
 `ADAPTERS` using the common (device name, source, timeout) signature or wrap a
 two-argument parser with `by_source`.
 
-The browser loads the generated device files and both feature scripts before
-`app.js`. No bundler is required.
+The browser loads the generated data before the native module entry point `app.js`. No bundler is required.
 
 ## Local usage
 
@@ -117,9 +119,10 @@ python scripts/smoke_test_frontend.py
 node --test tests/frontend.test.js
 python scripts/fetch_firmware_details.py
 python scripts/generate_index.py
+python -m http.server 8765 --bind 127.0.0.1 --directory docs
 ```
 
-Then open `docs/index.html` in a browser.
+Open [the local tracker](http://127.0.0.1:8765/) in a browser. Native modules require HTTP for local previews.
 
 CI also lints workflows and audits Python and JavaScript dependencies. To run those checks locally:
 

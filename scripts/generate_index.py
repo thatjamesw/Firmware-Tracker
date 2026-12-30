@@ -147,6 +147,26 @@ def generate_summary_markdown(payload: dict, now=None) -> str:
     return "\n".join(lines)
 
 
+def browser_status(status: dict) -> dict:
+    """Publish only fields used by the tracker. Keep scan history in devices.json."""
+    summary = {key: status[key] for key in ("last_run_utc", "issues", "max_issue_streak_days") if key in status}
+    devices = {}
+    fields = ("status", "last_success_utc", "last_error_reason", "manual_verified_utc", "selected_index", "verification")
+    for device_id, health in status.get("device_health", {}).items():
+        device = {key: health[key] for key in fields if key in health}
+        endpoints = []
+        for source in health.get("source_health", []):
+            keys = ["index", "type", "status", "checked_utc", "comparison"]
+            if source["index"] == 0 and source.get("consecutive_failures"):
+                keys.extend(("consecutive_failures", "reason"))
+            endpoints.append({key: source[key] for key in keys if key in source})
+        if endpoints:
+            device["source_health"] = endpoints
+        devices[device_id] = device
+    summary["device_health"] = devices
+    return summary
+
+
 def render_assets(payload: dict, now=None) -> dict[Path, str]:
     categories = payload.get("categories", {})
     firmware_index = payload.get("firmware_index", {})
@@ -169,7 +189,7 @@ def render_assets(payload: dict, now=None) -> dict[Path, str]:
         {
             "device_download_pages": device_download_pages,
             "device_source_types": device_source_types,
-            "source_sync_status": sync_status,
+            "source_sync_status": browser_status(sync_status),
         },
         ensure_ascii=True,
         separators=(",", ":"),

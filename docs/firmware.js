@@ -1,39 +1,4 @@
-const SEEN_VERSIONS_KEY = "firmware_tracker_seen_versions_v1";
-const SEEN_SOURCE_ISSUES_KEY = "firmware_tracker_seen_source_issues_v1";
-function loadSeenVersions() {
-  try {
-    const raw = localStorage.getItem(SEEN_VERSIONS_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
-  } catch (_err) {
-    return {};
-  }
-}
-
-function saveSeenVersions(versionsByDevice) {
-  try {
-    localStorage.setItem(SEEN_VERSIONS_KEY, JSON.stringify(versionsByDevice));
-  } catch (_err) {
-    // Ignore localStorage errors.
-  }
-}
-
-function loadSeenSourceIssuesSignature() {
-  try {
-    return localStorage.getItem(SEEN_SOURCE_ISSUES_KEY) || "";
-  } catch (_err) {
-    return "";
-  }
-}
-
-function saveSeenSourceIssuesSignature(signature) {
-  try {
-    localStorage.setItem(SEEN_SOURCE_ISSUES_KEY, signature);
-  } catch (_err) {
-    // Ignore localStorage errors.
-  }
-}
+import {compareVersionKeys, getLatestActiveRelease, versionSortKey} from "./domain/releases.js";
 
 function ageInDays(dateText) {
   if (!dateText) return null;
@@ -65,41 +30,6 @@ function formatUtcAsLocalDateTime(utcIsoText) {
   return UTC_TO_LOCAL_FORMATTER.format(parsed);
 }
 
-function versionSortKey(version) {
-  const clean = String(version || "").trim().replace(/^v/i, "");
-  // Keep the ET-8550 build order in sync with version_sort_key in scripts/domain/releases.py.
-  const epson = clean.match(/^OP(\d{2})([A-Z])([1-9ABC])$/);
-  if (epson) return [[0, "op"], [0, epson[2].toLowerCase()], [1, parseInt(epson[3], 16)], [1, Number(epson[1])]];
-  const parts = clean.match(/\d+|[A-Za-z]+/g) || [];
-  return parts.map((part) => /^\d+$/.test(part) ? [1, Number(part)] : [0, part.toLowerCase()]);
-}
-
-function compareVersionKeys(left, right) {
-  const length = Math.max(left.length, right.length);
-  for (let idx = 0; idx < length; idx += 1) {
-    const a = left[idx] || [0, ""];
-    const b = right[idx] || [0, ""];
-    if (a[0] !== b[0]) return a[0] - b[0];
-    if (a[1] < b[1]) return -1;
-    if (a[1] > b[1]) return 1;
-  }
-  return 0;
-}
-
-function getLatestActiveRelease(releases) {
-  const active = releases.filter((r) => r.active === true);
-  if (!active.length) return null;
-  return active.sort(compareReleasesDesc)[0];
-}
-
-function compareReleasesDesc(a, b) {
-  const versionCompare = compareVersionKeys(versionSortKey(a.version), versionSortKey(b.version));
-  if (versionCompare !== 0) return -versionCompare;
-  const at = a.released_time ? new Date(a.released_time).getTime() : -1;
-  const bt = b.released_time ? new Date(b.released_time).getTime() : -1;
-  return bt - at;
-}
-
 function getAllRows() {
   const rows = [];
   for (const [categoryId, category] of Object.entries(CATEGORIES)) {
@@ -120,28 +50,6 @@ function getAllRows() {
     }
   }
   return rows;
-}
-
-function buildVersionSnapshot(rows) {
-  const snapshot = {};
-  for (const row of rows) {
-    if (!row.latest) continue;
-    snapshot[row.deviceId] = row.latest.version;
-  }
-  return snapshot;
-}
-
-function detectNewFirmware(rows) {
-  const seen = loadSeenVersions();
-  if (!Object.keys(seen).length) {
-    saveSeenVersions(buildVersionSnapshot(rows));
-    return new Set();
-  }
-  const unseen = new Set();
-  for (const {deviceId, latest} of rows) {
-    if (latest && seen[deviceId] !== latest.version) unseen.add(deviceId);
-  }
-  return unseen;
 }
 
 function getDeviceNameById(deviceId) {
@@ -292,3 +200,9 @@ function getDeviceDownloadPage(deviceId) {
   const url = TRACKER_CONFIG.device_download_pages?.[deviceId] || "";
   return /^https?:\/\//i.test(url) ? url : "";
 }
+
+export {
+  STALE_AFTER_MS, compareRows, filteredRows, formatAge, formatUtcAsLocalDateTime,
+  getAllRows, getDeviceDownloadPage, getDeviceNameById, getSourceIssueSignature,
+  sourceCoverage, sourceFreshness
+};
