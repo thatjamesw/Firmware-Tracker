@@ -62,7 +62,21 @@ h1 { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.3rem); font-weight: 720; lette
 input { caret-color: var(--accent); }
 input::placeholder { color: var(--muted); opacity: 1; }
 .section-label { color: var(--muted); font-size: 12px; font-weight: 650; }
-.firmware-status { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.firmware-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 16px; padding-top: 20px; }
+.views { display: flex; grid-column: 1 / -1; gap: 24px; border-bottom: 1px solid var(--line); }
+.views button {
+  display: inline-flex; gap: 8px; align-items: center; justify-content: center;
+  padding: 0 2px 8px; min-height: 44px; font-size: 14px; font-weight: 600;
+  color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent;
+}
+.views button span {
+  min-width: 24px; padding: 2px 6px; font-size: 12px; border-radius: 12px;
+  background: #e1e6ee; color: #384458; font-variant-numeric: tabular-nums;
+}
+.views button[aria-pressed="true"], .views button:hover:enabled { color: var(--ink); border-color: currentColor; }
+.views button[aria-pressed="true"] span { background: #191f33; color: white; }
+.views .needs-review span { color: #704004; background: #ffe4af; }
+.views .needs-review[aria-pressed="true"] span { color: white; background: var(--warning); }
 .firmware-status strong { display: block; margin-top: 0; font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -.02em; }
 .firmware-status.has-updates strong { color: var(--accent); }
 .firmware-status p { color: var(--muted); margin: 6px 0 0; font-size: 12px; }
@@ -72,12 +86,14 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .primary:hover { background: color-mix(in srgb, var(--accent) 80%, var(--ink)); }
 .ghost:hover { background: var(--surface); border-color: var(--line-strong); }
 .text-button { padding: 4px; border: 0; background: none; color: var(--accent); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-.tracker-surface { padding-top: 24px; }
+.tracker-surface { padding-top: 8px; }
+.toolbar { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0; }
+.table-wrap :focus { scroll-margin-top: 115px; }
 .toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 180px 210px; align-items: end; gap: 16px; }
 .toolbar .control { display: grid; gap: 6px; }
 .toolbar label { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); }
 .toolbar input[type="search"], .toolbar select { width: 100%; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); padding: 9px 11px; font-size: 14px; }
-.results-summary { display: flex; justify-content: space-between; align-items: center; min-height: 50px; font-size: 12px; color: var(--muted); }
+.results-summary { display: flex; justify-content: space-between; align-items: center; min-height: 36px; font-size: 12px; color: var(--muted); }
 .table-wrap { width: 100%; overflow-x: auto; }
 table { width: 100%; min-width: 820px; border-collapse: collapse; }
 th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -203,14 +219,30 @@ ul.release-notes { padding-left: 20px; }
 .release-notes li { margin: 8px 0; }
 .older-releases { margin: 20px 0; }
 .older-releases summary { min-height: 40px; font-size: 14px; font-weight: 600; padding: 8px 0; }
+.source-checks { margin-top: 18px; font-size: 13px; }
+.source-checks h3 { font-size: 14px; margin: 0; }
+.source-checks p { margin: 4px 0; }
+.source-checks ul { padding: 0; margin: 6px 0; }
+.source-checks li { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.source-checks time { color: var(--muted); font-variant-numeric: tabular-nums; }
 .device-id { margin: 24px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 @keyframes dialog-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 760px) {
   .shell { padding: 0 16px 40px; }
   .masthead-inner { padding: 0 16px; gap: 10px; }
-  .firmware-status { align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: 16px 0; }
+  .firmware-status { gap: 10px; padding-top: 14px; }
+  .updates-actions:has(button[hidden]) { display: none; }
+  .firmware-status:has(#mark-updates-seen[hidden]) > div:first-child { grid-column: 1 / -1; }
+  .views { width: 100%; justify-content: space-between; gap: 2px; }
+  .views button { flex-direction: column-reverse; padding: 4px 0 8px; gap: 3px; font-size: clamp(11px, 3vw, 13px); }
+  .source-checks li { grid-template-columns: 1fr auto; gap: 2px 6px; }
+  .source-checks time { grid-column: 1 / -1; }
+  .table-wrap :focus { scroll-margin-top: 180px; }
   .firmware-status strong { font-size: 20px; }
-  .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 8px 0; }
+  .toolbar .control, .toolbar label { gap: 2px; min-width: 0; }
+  .toolbar select, .toolbar input { min-width: 0; }
+  .toolbar input[type="search"] { font-size: 16px; }
   .search-field { grid-column: 1 / -1; }
   .toolbar select { font-size: 13px; }
   .table-wrap { overflow: visible; }
@@ -218,16 +250,19 @@ ul.release-notes { padding-left: 20px; }
   thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   /* The same sortable controls remain available through the visible select. */
   thead button { visibility: hidden; }
-  tbody { display: grid; gap: 12px; }
-  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+  tbody { display: grid; gap: 8px; }
+  tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px 14px 5px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
   tbody tr.row-new { background: var(--accent-soft); }
   td { display: block; min-width: 0; padding: 0; border: 0; font-size: 13px; }
   td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 10px; margin-bottom: 3px; }
   td[data-label="Device"] { grid-column: 1 / -1; grid-row: 1; }
   td[data-label="Device"]::before, td[data-label="Category"]::before, td[data-label="Details"]::before { display: none; }
-  .device-name { font-size: 16px; overflow-wrap: anywhere; }
+  .device-name { font-size: 16px; min-height: 28px; overflow-wrap: anywhere; }
   td[data-label="Category"] { grid-column: 1 / -1; grid-row: 2; color: var(--muted); font-size: 12px; }
-  td[data-label="Latest"] { grid-column: 1 / -1; padding-top: 10px; margin-top: 4px; border-top: 1px solid var(--line); }
+  td[data-label="Latest"] { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  td[data-label="Latest"]::before, td[data-label="Released"]::before, td[data-label="Age"]::before { display: inline; margin-right: 6px; font-size: 12px; }
+  td[data-label="Source"], td[data-label="Details"] { margin-top: 2px; }
+  .source-link { display: inline-flex; gap: 6px; align-items: center; min-height: 44px; }
   td[data-label="Released"] { grid-column: 1; }
   td[data-label="Age"] { grid-column: 2; text-align: right; }
   td[data-label="Source"] { grid-column: 1; display: flex; align-items: center; }
@@ -250,6 +285,9 @@ ul.release-notes { padding-left: 20px; }
   .daily-signal { padding: 24px 20px 0; gap: 16px; }
   .daily-signal blockquote { min-height: 4.4em; display: grid; align-items: center; }
   .signal-scene { position: relative; width: calc(100% + 40px); margin: -20px -20px 0; mask-image: none; }
+}
+@media (max-height: 520px) {
+  .toolbar { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

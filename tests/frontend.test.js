@@ -47,7 +47,7 @@ test('invalid dates remain last for either sort direction', () => {
 test('filters combine category, search and unseen state', () => {
   const ctx = app();
   const rows = [{deviceId:'pocket', deviceName:'Osmo Pocket 4P', category:'Cameras', categoryId:'cameras'}, {deviceId:'phone', deviceName:'iOS', category:'Apple', categoryId:'apple'}];
-  const state = {query:'POCKET', category:'cameras', unseenOnly:true, unseen:new Set(['pocket'])};
+  const state = {query:'POCKET', category:'cameras', view:"unseen", unseen:new Set(['pocket'])};
   assert.equal(ctx.filteredRows(rows,state).length, 1);
   assert.equal(ctx.filteredRows(rows,{...state,category:'apple'}).length, 0);
 });
@@ -196,4 +196,13 @@ test('a successful fallback can surface degraded primary health and disagreement
   Object.assign(health, {status: 'guardrail_rejected', verification: 'conflict', last_error_reason: 'Mismatch'});
   assert.equal(state().label, 'Sources disagree');
   assert.equal(state().detail, 'Mismatch');
+});
+
+test('checked and attention views partition visible devices and preserve category filters', () => {
+  const ctx = app();
+  const rows = ['a', 'b', 'c'].map(deviceId => ({deviceId, categoryId:deviceId === 'c' ? 'other' : 'cameras'}));
+  const state = {query:'', category:'cameras', attention:new Set(['a','c'])};
+  assert.deepEqual(ctx.filteredRows(rows, {...state, view:'checked'}).map(r=>r.deviceId), ['b']);
+  assert.deepEqual(ctx.filteredRows(rows, {...state, view:'attention'}).map(r=>r.deviceId), ['a']);
+  assert.equal(ctx.filteredRows(rows, {...state, view:'unseen', unseen:new Set()}).length, 0);
 });
