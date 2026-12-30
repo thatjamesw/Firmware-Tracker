@@ -1,12 +1,12 @@
 # Firmware Summary
 
-Generated (UTC): 2026-12-30T04:45:59Z
+Generated (UTC): 2026-12-30T12:00:18Z
 
 | Category | Device | Latest | Released | Age | Source | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | 3D Printer | Bambu Lab P1S 3D Printer | 01.11.00.00 | 2026-12-17 | 13 days | bambu_wiki | ok |
 | Apple | AirPods Pro 3 | 9B47 | 2026-11-10 | 1 month | apple_support | ok |
-| Apple | HomePod mini 2 | 27.3.1 | - | - | apple_support | ok |
+| Apple | HomePod mini 2 | 27.3.1 | 2026-12-21 | 9 days | apple_support | ok |
 | Apple | iOS | 27.3.1 | 2026-12-21 | 9 days | apple_support | ok |
 | Apple | macOS | 27.3.1 | 2026-12-21 | 9 days | apple_support | ok |
 | Apple | watchOS | 27.3.1 | 2026-12-21 | 9 days | apple_support | ok |

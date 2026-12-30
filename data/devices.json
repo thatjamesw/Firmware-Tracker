@@ -357,20 +357,47 @@
       }
     },
     "sync_status": {
-      "last_run_utc": "2026-12-30T04:45:57Z",
+      "last_run_utc": "2026-12-30T12:00:16Z",
       "device_health": {
         "airpods_pro_3": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "62864b0db7a6802948f4e2148835d55d0909f9d5ba5d842acdd29fcb3743e99d",
+              "index": 0,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:57Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:57Z",
+              "consecutive_failures": 0,
+              "version": "9B47",
+              "reason": ""
+            },
+            {
+              "id": "1de119e77143668c216be0ac4e0dbd57fdb307b5aa8cc118c19a96b50f4b8a8b",
+              "index": 1,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:57Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:57Z",
+              "consecutive_failures": 0,
+              "version": "9B47",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "amaran_300c": {
           "vendor": "static",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": ""
@@ -378,123 +405,396 @@
         "apple_ios": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "a8a362c1ae0748023a9c328c96739622b23591e5eb3c5b613d808a3307fda5c3",
+              "index": 0,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": ""
+            },
+            {
+              "id": "e1637d670040ce44e6f6fa5bc1cb8b966f40198aca7bfaf9b339c9e152e2486e",
+              "index": 1,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "apple_macos": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "dd5c3a93e8cef951d7bbe218b9995f9f307bf8cf4e0389b3f1aa35716470614e",
+              "index": 0,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": ""
+            },
+            {
+              "id": "9cc29b9159ebed0a11184c0be4e687d22c5ad5e0c40d64559517442a95627ee5",
+              "index": 1,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "apple_watchos": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "c7d468453b571798b7c861f05e574234c0201805bab4b04ad829a17a154afacd",
+              "index": 0,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": ""
+            },
+            {
+              "id": "3f38e5e10aee152246a37aa2adbe71bfbc2a9b132daf4a0d78f3d734363ad5e0",
+              "index": 1,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "asus_rt_ax86u": {
           "vendor": "asuswrt-merlin",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "5a8de0c1ddc38c8f04f5d9788d1efa0966854bf4a411320b5d244dc1d935c3f1",
+              "index": 0,
+              "type": "merlin_releases",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:56Z",
+              "consecutive_failures": 0,
+              "version": "3004_388.13_2",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "atomos_ninja_v": {
           "vendor": "static",
           "status": "manual_fallback",
           "last_success_utc": "2026-09-07T07:16:04Z",
-          "consecutive_failures": 0,
-          "last_error_type": "",
+          "consecutive_failures": 1,
+          "last_error_type": "automatic_check_failed",
           "last_error_reason": "Atomos blocked automated firmware checks (HTTP 403). Last known firmware is retained; check the official download page manually.",
+          "source_health": [
+            {
+              "id": "6e0f74dfb508160f3dc31f69391616b4814fc877dd84f8e5326c58815349b1c6",
+              "index": 0,
+              "type": "atomos_support",
+              "checked_utc": "2026-12-30T11:59:56Z",
+              "status": "error",
+              "last_success_utc": "",
+              "consecutive_failures": 1,
+              "version": "",
+              "reason": "Atomos blocked automated firmware checks (HTTP 403). Last known firmware is retained; check the official download page manually."
+            }
+          ],
+          "selected_index": 1,
           "manual_verified_utc": "2026-09-28T10:16:00Z"
         },
         "bambu_p1s": {
           "vendor": "bambu",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "5565552568289a6756af932ba6f2e595781b477759e1d39b6377f3fe6efae9d5",
+              "index": 0,
+              "type": "bambu_wiki",
+              "checked_utc": "2026-12-30T11:59:57Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:57Z",
+              "consecutive_failures": 0,
+              "version": "01.11.00.00",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "byd_sealion_7": {
           "vendor": "byd",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "f0f2f85142fce3b9a2a003cef4370ac1049156a4e2521216db6e812d3bd4a8b8",
+              "index": 0,
+              "type": "byd_release_notes",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "3.3.0",
+              "reason": ""
+            },
+            {
+              "id": "41178c0f1cf97a3a0c2c8b4557a1bbeabb85195f995b80eac3b74dc5a0cadbc2",
+              "index": 1,
+              "type": "byd_release_notes",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "3.3.0",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "calibrite_profiler": {
           "vendor": "calibrite",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "8d9402a7e90724adb3afb6d72d2b7380659f62c04e6416aeadaeb16e9a72e148",
+              "index": 0,
+              "type": "calibrite_downloads",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "3.1.3",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "davinci_resolve": {
           "vendor": "blackmagic",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "eee72c7a754a3ca4a13a302098aafa3c7ee58739c27e82262d3cdf6a9f174d4c",
+              "index": 0,
+              "type": "resolve_downloads",
+              "checked_utc": "2026-12-30T11:59:57Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:57Z",
+              "consecutive_failures": 0,
+              "version": "21.2.2",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "epson_et8550_driver": {
           "vendor": "epson",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "c8188a2fbf10fe0a44e95045886230b75eedb6dcdc06cdc5b91804f2381f64ed",
+              "index": 0,
+              "type": "epson_downloads",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "13.51",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "epson_et8550_firmware": {
           "vendor": "epson",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "343e01db0a02e3ef77f7edb29b67708995daf6fd8f2501f7f6f35ee9e70a7791",
+              "index": 0,
+              "type": "epson_downloads",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "no_entries",
+              "last_success_utc": "",
+              "consecutive_failures": 1,
+              "version": "",
+              "reason": "no firmware entries parsed"
+            },
+            {
+              "id": "f24f98be8514a68352358117a37ec72e3d007c725f39261d26177dc6473146c4",
+              "index": 1,
+              "type": "epson_japan_firmware",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:00Z",
+              "consecutive_failures": 0,
+              "version": "OP09QA",
+              "reason": ""
+            }
+          ],
+          "selected_index": 1
         },
         "epson_et8550_scan": {
           "vendor": "epson",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "a66907dfb4ea443644aa47ca383bfa158d2e4c3c1f8c94edec41ab27fb7d364c",
+              "index": 0,
+              "type": "epson_downloads",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "6.7.84.0",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "epson_et8550_updater": {
           "vendor": "epson",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "fd7698d6b48f2562ee76d10f9c00128830fff58aabb9feeb7b71eedf4932ee45",
+              "index": 0,
+              "type": "epson_downloads",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "3.01",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "final_cut_pro": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "5bc55407cb1dc4235634aaa8ea99f76bd485d8756bbaea764e25fa3729d7cf0c",
+              "index": 0,
+              "type": "final_cut_downloads",
+              "checked_utc": "2026-12-30T11:59:57Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:57Z",
+              "consecutive_failures": 0,
+              "version": "13.0.1",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "godox_ad400proii": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "9503978fff2b6cc38363f0c2f114d35c0011932d058f731eea6a598633b5bfce",
+              "index": 0,
+              "type": "godox_listing",
+              "checked_utc": "2026-12-30T12:00:03Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:03Z",
+              "consecutive_failures": 0,
+              "version": "1.21",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "20c0c01a951168d3c8e7d49130bf2135a803088e83c6d41210735ce58ab33c1c",
             "version": "1.21"
@@ -503,10 +803,24 @@
         "godox_v860iis": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "2fe77ed408164ec8b282ddcfa7a96e05f2d14eb63c515e1742f81d57b0124057",
+              "index": 0,
+              "type": "godox_listing",
+              "checked_utc": "2026-12-30T12:00:16Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:16Z",
+              "consecutive_failures": 0,
+              "version": "1.7",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "3a696b3c68d85a9fa8a19b97d9898c8dfbb26fb3972163763d03e6121e31cfbc",
             "version": "1.7"
@@ -515,10 +829,24 @@
         "godox_x3pros": {
           "vendor": "godox",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "562dfb86b8c48fe9b5033596292a43c8db89081fcc9f4135516576d516e06fde",
+              "index": 0,
+              "type": "godox_listing",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "1.11",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "e74e4255bd6bfe99aea79b333628a78649cf365cce39b3a4bc6871e0dbd9bfd7",
             "version": "1.11"
@@ -527,26 +855,81 @@
         "homepod_mini_2": {
           "vendor": "apple",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "6501b66a37a69f3bf1db8832b428fa468b813fff92c3b3f04cee687633cc818d",
+              "index": 0,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": ""
+            },
+            {
+              "id": "86d435406b45fd8ba39f1accb0384c4434af134483ca275bc9e81cce06e49d0e",
+              "index": 1,
+              "type": "apple_support",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "27.3.1",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "lightroom_classic": {
           "vendor": "adobe",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "a313e21b9efa695cfd35f5a0ff62ec7386e39cf8a089dfb174dad262294323c1",
+              "index": 0,
+              "type": "lightroom_downloads",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "16.1",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "osmo_pocket_4p": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "58c7a61dd6e24bbddef6d6336b3455cf49d355a5ab43ba59499c1c9864569139",
+              "index": 0,
+              "type": "dji_downloads",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:00Z",
+              "consecutive_failures": 0,
+              "version": "01.03.25.54",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "0963b90f1564daaa84139293af323dc956ee1aad86a81387d56877f695afc1d2",
             "version": "01.03.25.54"
@@ -555,90 +938,333 @@
         "pihole_core": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "9b3ba683a11b16a0fbd99e27a46760a7b4d83944a0bda19612ba91370edf613c",
+              "index": 0,
+              "type": "pihole_releases",
+              "checked_utc": "2026-12-30T11:59:58Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:58Z",
+              "consecutive_failures": 0,
+              "version": "6.7",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "pihole_ftl": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "378a14753d71dcd20337a5caf3872dda5048928203d03f1deccd02481695a683",
+              "index": 0,
+              "type": "pihole_releases",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "6.9.1",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "pihole_web": {
           "vendor": "pihole",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "8265d7d5d9bea59bb7d192ea50c46b8f13535b1c00dfb6ab5d0e1d677a4b463c",
+              "index": 0,
+              "type": "pihole_releases",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "6.6.2",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0
         },
         "playstation_5": {
           "vendor": "playstation",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "70eee51b707762d7efc39218c7f5e6d2041aad0e6813feb278464a9aff0b3bad",
+              "index": 0,
+              "type": "playstation_support",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "26.08-14.42.00",
+              "reason": ""
+            },
+            {
+              "id": "43a6e1ff987a84544a8aa7e9a6310dd055acdf280218aa8cc5a496ff30d2b78a",
+              "index": 1,
+              "type": "playstation_support",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "26.08-14.42.00",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "sony_1635gm2": {
           "vendor": "sony",
           "status": "ok_empty",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "5779c27f3a16d3d8a2d2bdeb7da1bec18b3ac51879ab8e60730ecae0bda96a69",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "no_entries",
+              "last_success_utc": "",
+              "consecutive_failures": 1,
+              "version": "",
+              "reason": "no firmware entries parsed"
+            },
+            {
+              "id": "aa959f72bcf8ee47e1040a3be89a8fc215bfb10c771196a875b942a0e1322d37",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok_empty",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "",
+              "reason": ""
+            }
+          ],
+          "selected_index": 1
         },
         "sony_2470gm2": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "45a34fe3d39b9fbbd283bfe3d5ef328e810c720da6d4f0906f21a2e3193c9dcf",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "02",
+              "reason": ""
+            },
+            {
+              "id": "b688fb1dc55831bdc6be541f64a24b500330d4287d6d0ee873e166517341ce44",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "02",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "sony_24f14gm": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "77cbc2d63525335e18f7e86bdb621449107ad228a671b3c9e54e29ac1ef72c05",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "03",
+              "reason": ""
+            },
+            {
+              "id": "12b8a86e90ed2553e75ab13fcbd26abc6d27951fecca58b0feb652dc814e184e",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "03",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "sony_50f12gm": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "709e46f5b4df4b465e367942031a3b5edf098713a078f1b62c63581d1e0b428f",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "02",
+              "reason": ""
+            },
+            {
+              "id": "0a38bc37c5a03667af7d734d83437557a10988e39fc4fbd5a59d77457d3017c8",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "02",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "sony_70200gm2": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "2a0c4ba70084b9f82b5cb23ac8222d3bcf091e189a6129d8642336243b05a109",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "04",
+              "reason": ""
+            },
+            {
+              "id": "3e8670dabde2d98772ff1741dd1b8e7e8958a4651424600e5cf1f7bb95aa0109",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T11:59:59Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T11:59:59Z",
+              "consecutive_failures": 0,
+              "version": "04",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "sony_a1ii": {
           "vendor": "sony",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
-          "last_error_reason": ""
+          "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "468982d6e53d7c01811f4ab339f7c05a64987e93c24fb1f08baea703cd599bcc",
+              "index": 0,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:00Z",
+              "consecutive_failures": 0,
+              "version": "4.00",
+              "reason": ""
+            },
+            {
+              "id": "bebdc06ce341b391956a76b9bf8dad82b8a9caea246fe5b9f69dfc9e7a5dfc46",
+              "index": 1,
+              "type": "sony_cscs",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:00Z",
+              "consecutive_failures": 0,
+              "version": "4.00",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed"
         },
         "tplink_deco_be65_v2": {
           "vendor": "tplink",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "188b5bee406df9dbc963dde12c387b21c24069810b0f3c39d82fc27464d04ccd",
+              "index": 0,
+              "type": "tplink_downloads",
+              "checked_utc": "2026-12-30T12:00:00Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:00Z",
+              "consecutive_failures": 0,
+              "version": "1.3.6 Build 26111812",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "bc85fcd33e2502928cb3d5c26b465b4feddc647c2a9648212e7c88d5e374f00e",
             "version": "1.3.6 Build 26111812"
@@ -647,10 +1273,37 @@
         "wa150": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "d4f583e9f40c851da200be2cb7258ac3b50ee33651894bea8fa0f287765122c3",
+              "index": 0,
+              "type": "dji_downloads",
+              "checked_utc": "2026-12-30T12:00:01Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:01Z",
+              "consecutive_failures": 0,
+              "version": "01.00.1000",
+              "reason": ""
+            },
+            {
+              "id": "442c650eed61e44a40227f762246845eae97f9c01acaa31cb0acf84d4d2e9dc0",
+              "index": 1,
+              "type": "dji_downloads",
+              "checked_utc": "2026-12-30T12:00:01Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:01Z",
+              "consecutive_failures": 0,
+              "version": "01.00.1000",
+              "reason": "",
+              "comparison": "confirmed"
+            }
+          ],
+          "selected_index": 0,
+          "verification": "confirmed",
           "firmware_fingerprint": {
             "digest": "4675c78ab90292472ab5ae0e7c61e29f59da1f0f627d0be316dad72aece28b89",
             "version": "01.00.1000"
@@ -659,10 +1312,24 @@
         "wa520": {
           "vendor": "dji",
           "status": "ok",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0,
           "last_error_type": "",
           "last_error_reason": "",
+          "source_health": [
+            {
+              "id": "52a004db7e545e95d5bf9d81cc6c30c17c1465adc19474696b5ce251544efde5",
+              "index": 0,
+              "type": "dji_downloads",
+              "checked_utc": "2026-12-30T12:00:01Z",
+              "status": "ok",
+              "last_success_utc": "2026-12-30T12:00:01Z",
+              "consecutive_failures": 0,
+              "version": "01.00.0600",
+              "reason": ""
+            }
+          ],
+          "selected_index": 0,
           "firmware_fingerprint": {
             "digest": "0c62004adc356c4f372c0da0a8d65383c530c53466fc29124f67e02964dda542",
             "version": "01.00.0600"
@@ -676,7 +1343,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "asuswrt-merlin": {
@@ -685,7 +1352,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "bambu": {
@@ -694,7 +1361,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "byd": {
@@ -703,7 +1370,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "calibrite": {
@@ -712,7 +1379,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "blackmagic": {
@@ -721,7 +1388,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "epson": {
@@ -730,7 +1397,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "godox": {
@@ -739,7 +1406,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "adobe": {
@@ -748,7 +1415,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "dji": {
@@ -757,7 +1424,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "pihole": {
@@ -766,7 +1433,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "playstation": {
@@ -775,7 +1442,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "sony": {
@@ -784,7 +1451,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         },
         "tplink": {
@@ -793,7 +1460,7 @@
           "transient_count": 0,
           "status": "ok",
           "last_error_type": "",
-          "last_success_utc": "2026-12-30T04:45:57Z",
+          "last_success_utc": "2026-12-30T12:00:16Z",
           "consecutive_failures": 0
         }
       },
@@ -1419,14 +2086,14 @@
           "version": "27.3.1",
           "released_time": "2026-12-21",
           "release_note": {
-            "en": "iOS 27.3.1 (24C101)"
+            "en": "Listed in Apple's public software update catalogue."
           },
           "arb": null,
           "active": true,
           "evidence": {
-            "type": "apple_developer_rss",
-            "text": "iOS 27.3.1 (24C101)",
-            "source_url": "https://developer.apple.com/news/releases/rss/releases.rss"
+            "type": "apple_public_asset",
+            "text": "ios 27.3.1 24C6101",
+            "source_url": "https://gdmf.apple.com/v2/pmv"
           },
           "confidence": 0.99
         },
@@ -1618,14 +2285,14 @@
           "version": "27.3.1",
           "released_time": "2026-12-21",
           "release_note": {
-            "en": "macOS 27.3.1 (26C91)"
+            "en": "Listed in Apple's public software update catalogue."
           },
           "arb": null,
           "active": true,
           "evidence": {
-            "type": "apple_developer_rss",
-            "text": "macOS 27.3.1 (26C91)",
-            "source_url": "https://developer.apple.com/news/releases/rss/releases.rss"
+            "type": "apple_public_asset",
+            "text": "macos 27.3.1 26C91",
+            "source_url": "https://gdmf.apple.com/v2/pmv"
           },
           "confidence": 0.99
         },
@@ -2146,18 +2813,18 @@
       "releases": [
         {
           "version": "27.3.1",
-          "released_time": "",
+          "released_time": "2026-12-21",
           "release_note": {
-            "en": "Official Apple HomePod software update listing. See the source page for release notes."
+            "en": "Listed in Apple's public software update catalogue."
           },
           "arb": null,
           "active": true,
           "evidence": {
-            "type": "apple_homepod_heading",
-            "text": "HomePod Software Version 27.3.1",
-            "source_url": "https://support.apple.com/en-us/108045"
+            "type": "apple_public_asset",
+            "text": "homepod 27.3.1 24K6330",
+            "source_url": "https://gdmf.apple.com/v2/pmv"
           },
-          "confidence": 0.82
+          "confidence": 0.99
         },
         {
           "version": "27.3",
