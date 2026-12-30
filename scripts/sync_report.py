@@ -34,7 +34,8 @@ def render_report(before, after, discovery):
         if health["status"] not in HEALTHY:
             messages.insert(0, health["status"] + ": " + health["last_error_reason"])
         if messages:
-            notes.append(f"- {literal(name)} — {literal('; '.join(messages))}")
+            details = "; ".join(literal(message) for message in messages)
+            notes.append(f"- {literal(name)} — {details}")
 
     lines = ["## Daily firmware sync", "", f"{len(names)} devices checked at {status['last_run_utc']}.", ""]
     if changes:

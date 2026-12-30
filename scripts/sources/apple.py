@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 from typing import Any
 
 from .common import html_to_text, parse_human_date_to_iso, parse_html
-from network import cached_response, fetch_bytes
+from network import APPLE_CATALOGUE, cached_response, fetch_bytes
 from releases import compare_versions, make_release_candidate, resolve_release_candidates
 
 
@@ -74,7 +74,7 @@ def extract_table_release_candidates(html: str, kind: str, source_url: str) -> l
     return candidates
 
 
-LOOKUP_URL = "https://gdmf.apple.com/v2/pmv"
+LOOKUP_URL = APPLE_CATALOGUE
 RSS_URL = "https://developer.apple.com/news/releases/rss/releases.rss"
 AIRPODS_URL = "https://api.appledb.dev/ios/Bluetooth%20Headset%20Firmware/main.json"
 

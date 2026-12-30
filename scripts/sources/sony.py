@@ -115,4 +115,13 @@ def sync_sony_cscs(source: dict[str, Any], timeout: int) -> list[dict[str, Any]]
                 )
             )
 
+    if not candidates and source.get("allow_empty"):
+        # CSCS can return the Japanese template even for lang=en.
+        model = re.search(r"""\bmodel\s*:\s*['"]([^'"]+)['"]""", html)
+        notice = html_to_text(html)
+        if not model or model[1] != mdl or not (
+            "現在提供されているアップデート情報はありません" in notice
+            or re.search(r"\bNo (?:downloads|updates) (?:are )?(?:currently )?available\b", notice, re.I)
+        ):
+            raise ValueError("Sony response has no recognised firmware or model-specific empty notice")
     return resolve_release_candidates(candidates, source)

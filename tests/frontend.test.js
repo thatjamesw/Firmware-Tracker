@@ -173,3 +173,17 @@ test('age stays in months until the first full year', () => {
   const {formatAge} = app();
   assert.deepEqual([359, 360, 364, 365].map(formatAge), ['11 months', '12 months', '12 months', '1 year']);
 });
+
+test('manual verification age escalates even when automatic checks keep running', () => {
+  const ctx = app();
+  const stamp = '2026-09-28T10:16:00Z';
+  ctx.TRACKER_CONFIG.source_sync_status = {device_health: {
+    camera: {status: 'manual_fallback', manual_verified_utc: stamp}
+  }};
+  for (const [days, label] of [[-1, 'Review required'], [30, 'Review recommended'],
+    [60, 'Review overdue'], [93, 'Attention required']]) {
+    const state = ctx.sourceFreshness('camera', Date.parse(stamp) + days * 86400000);
+    assert.equal(state.label, label);
+    if (days >= 0) assert.ok(state.detail.includes(days + ' days ago'));
+  }
+});

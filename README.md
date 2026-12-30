@@ -410,3 +410,16 @@ with TP-Link evidence and a `Build:` note migrate on a successful scan without
 duplicating history. Existing visitors may see one initial unseen notification
 for the expanded version. An explicit `allow_regression` correction retains
 higher historical versions as inactive so the corrected version becomes latest.
+
+### Source verification
+
+If system trust fails for Apple's exact public catalogue URL, the scanner retries with
+[Apple Root CA](https://www.apple.com/appleca/AppleIncRootCertificate.cer) from
+`scripts/apple-root.pem`. The retry checks the hostname and certificate chain and refuses
+redirects. The SHA-256 fingerprint is
+`B0B1730ECBC7FF4505142C49F1295E6EDA6BCAED7E2C68C5BE91B5A11001F024`.
+Review the root before its February 2035 expiry or if Apple rotates the chain.
+
+Sony CSCS empty results require a matching model and a recognised no-update notice.
+Once a release exists, an empty result retains history and raises a warning.
+Manual fallback preserves the last successful live check and counts failed automatic scans.
