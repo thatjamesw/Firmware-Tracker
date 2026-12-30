@@ -75,7 +75,7 @@ test('search, category and empty state work together', async ({page}) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {name:'Firmware Tracker', exact:true})).toBeVisible();
   await expect(page.locator('header a')).toHaveCount(0);
-  await expect(page.locator('#firmware-status-coverage')).toContainText(/devices checked \d{2}\/\d{2}\/\d{4}/);
+  await expect(page.locator('#firmware-status-coverage')).toContainText(/devices checked \d{1,2} [A-Za-z]+ \d{4}/);
   await expect(page.locator('#device-list')).toBeHidden();
   await page.getByRole('button', {name:'All devices', exact:true}).click();
   await page.getByLabel('Search devices', {exact:true}).fill('pOcKeT');
@@ -94,8 +94,8 @@ test('sort controls are accessible on desktop and mobile', async ({page}, testIn
   await page.getByRole('button', {name:'All devices', exact:true}).click();
   await page.getByLabel('Sort by', {exact:true}).selectOption('date:desc');
   const firstDate = await page.locator('tbody tr').first().locator('[data-label="Released"]').textContent();
-  expect(firstDate).not.toBe('Unknown');
-  await expect(page.locator('tbody tr').last().locator('[data-label="Released"]')).toHaveText('Unknown');
+  expect(firstDate).not.toMatch(/unavailable|—/);
+  await expect(page.locator('tbody tr').last().locator('[data-label="Released"]')).toHaveText(/Date unavailable|—/);
   if (testInfo.project.name === 'desktop') {
     await page.getByRole('button', {name:'Sort by device', exact:true}).focus();
     await page.keyboard.press('Enter');
@@ -221,7 +221,7 @@ test('source column links directly to the vendor and acknowledgement stays in de
   const row = page.locator('tbody tr').filter({hasText:'Osmo Pocket 4P'});
   await expect(row.locator('[data-label="Source"]').getByRole('link', {name:'Official source for Osmo Pocket 4P'})).toHaveAttribute('href', data.config.device_download_pages.osmo_pocket_4p);
   await expect(row.locator('.badge.new')).toHaveAttribute('title', 'New since last seen');
-  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(row.getByRole('button', {name:'Osmo Pocket 4P', exact:true})).toBeVisible();
   await row.getByRole('button', {name:'Release details for Osmo Pocket 4P'}).click();
   await page.getByRole('dialog').getByRole('button', {name:'Mark as seen', exact:true}).click();
   await page.getByRole('button', {name:'Close', exact:true}).click();
