@@ -38,7 +38,7 @@ class ScanTests(unittest.TestCase):
                 {
                     "type": "apple_support",
                     "url": "https://primary.example",
-                    "fallback_source": {"type": "apple_support", "url": "https://fallback.example"},
+                    "fallback_sources": [{"type": "apple_support", "url": "https://fallback.example"}],
                 },
                 timeout=5,
             )
@@ -64,10 +64,10 @@ class ScanTests(unittest.TestCase):
                     "type": "apple_support",
                     "url": "https://primary-empty.example",
                     "allow_empty": True,
-                    "fallback_source": {
+                    "fallback_sources": [{
                         "type": "apple_support",
                         "url": "https://fallback-good.example",
-                    },
+                    }],
                 },
                 timeout=5,
             )
@@ -106,7 +106,7 @@ class ScanTests(unittest.TestCase):
         self.assertEqual(result["used_source_index"], 2)
         self.assertEqual(result["releases"][0]["version"], "7.7.7")
 
-    def test_process_device_treats_404_as_empty_and_uses_fallback(self) -> None:
+    def test_process_device_records_404_as_error_and_uses_fallback(self) -> None:
         def fake_sync(device_name: str, source: dict[str, str], timeout: int):
             _ = device_name, timeout
             if source.get("url") == "https://primary-404.example":
@@ -131,17 +131,17 @@ class ScanTests(unittest.TestCase):
                     "type": "apple_support",
                     "url": "https://primary-404.example",
                     "allow_empty": True,
-                    "treat_404_as_empty": True,
-                    "fallback_source": {
+                    "fallback_sources": [{
                         "type": "apple_support",
                         "url": "https://fallback-good-2.example",
-                    },
+                    }],
                 },
                 timeout=5,
             )
 
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["used_source_index"], 1)
+        self.assertEqual(result["previous_attempts"][0]["status"], "error")
         self.assertEqual(result["releases"][0]["version"], "5.0.0")
 
     def test_guardrail_honors_allow_regression_on_fallback_source(self) -> None:

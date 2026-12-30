@@ -77,7 +77,7 @@ class ReleaseRulesTests(unittest.TestCase):
         ]
         incoming = [release('1.9.0', '', '')]
 
-        merged = release_rules.merge_release_metadata(current, incoming)
+        _, _, merged = release_rules.prepare_release_update(current, incoming, None)
         self.assertEqual(merged[0]["version"], "1.9.0")
         self.assertEqual(merged[0]["released_time"], "2026-03-04")
         self.assertEqual(merged[0]["release_note"]["en"], "current note")
@@ -87,7 +87,7 @@ class ReleaseRulesTests(unittest.TestCase):
         current = [release('8B34', '2026-01-13', 'current note')]
         incoming = [release('8B34', '2026-04-25', 'article was republished')]
 
-        merged = release_rules.merge_release_metadata(
+        _, _, merged = release_rules.prepare_release_update(
             current,
             incoming,
             {"type": "apple_support", "kind": "airpods"},

@@ -26,11 +26,20 @@ class DataTests(unittest.TestCase):
     def test_source_fields_and_fallbacks(self):
         for fields in ({"allow_regresion": True}, {"url": "broken"}, {"url": "http://www.dji.com"},
                        {"manual_verified_utc": "2026-02-31T12:15:00Z"},
-                       {"fallback_source": self.source, "fallback_sources": [self.source]},
-                       {"fallback_sources": []}, {"fallback_source": {"type": "sony_cscs"}}):
+                       {"fallback_source": self.source}, {"treat_404_as_empty": True},
+                       {"fallback_sources": []}, {"fallback_sources": [{"type": "sony_cscs"}]}):
             with self.subTest(fields=fields), self.assertRaises(ValidationError):
                 self.data["sources"]["device_sources"]["mini"] = self.source | fields
                 validate_payload_schema(self.data)
+
+    def test_backup_order_is_preserved_and_nested_backups_are_rejected(self):
+        backups = [dict(self.source, url=f"https://www.dji.com/{i}") for i in (2, 1)]
+        self.source["fallback_sources"] = backups
+        validate_data(self.data)
+        self.assertTrue(self.source["fallback_sources"][0]["url"].endswith("/2"))
+        backups[0]["fallback_sources"] = [backups[1]]
+        with self.assertRaisesRegex(ValueError, "Nested fallbacks"):
+            validate_data(self.data)
 
     def test_release_fields(self):
         for fields in ({"version": " "}, {"released_time": "2026-02-31"},
@@ -69,7 +78,7 @@ class DataTests(unittest.TestCase):
             validate_data(self.data)
 
     def test_invalid_fallback(self):
-        self.source["fallback_source"] = self.source | {"url": "https://dji.com.example.org/test"}
+        self.source["fallback_sources"] = [self.source | {"url": "https://dji.com.example.org/test"}]
         with self.assertRaisesRegex(ValueError, "domain"):
             validate_data(self.data)
 

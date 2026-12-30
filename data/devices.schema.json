@@ -112,9 +112,7 @@
         "hardware_version": {"$ref": "#/$defs/text"},
         "allow_empty": {"type": "boolean"},
         "allow_regression": {"type": "boolean"},
-        "treat_404_as_empty": {"type": "boolean"},
         "requires_date": {"type": "boolean"},
-        "fallback_source": {"$ref": "#/$defs/source"},
         "fallback_sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "minItems": 1},
         "area": {"$ref": "#/$defs/text"},
         "lang": {"$ref": "#/$defs/text"},
@@ -179,10 +177,9 @@
         },
         {
           "if": {"properties": {"type": {"const": "static"}}},
-          "then": {"not": {"anyOf": [{"required": ["fallback_source"]}, {"required": ["fallback_sources"]}]}}
+          "then": {"not": {"required": ["fallback_sources"]}}
         }
-      ],
-      "not": {"required": ["fallback_source", "fallback_sources"]}
+      ]
     },
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]{0,79}$"},
     "text": {"type": "string", "pattern": "\\S"},
