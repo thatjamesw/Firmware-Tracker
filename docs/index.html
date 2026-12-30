@@ -54,9 +54,9 @@
         <button class="ghost" id="mark-updates-seen" hidden>Mark all as seen</button>
       </div>
       <div class="views" role="group" aria-label="Device views">
-        <button data-view="unseen" aria-controls="device-list daily-signal" aria-label="Unseen releases only">Unseen <span></span></button>
-        <button data-view="all" id="toggle-device-view" aria-controls="device-list" aria-label="All devices">All devices <span></span></button>
-        <button data-view="checked" aria-controls="device-list">Checked <span></span></button>
+        <button data-view="unseen" aria-controls="device-list daily-signal" aria-label="Unseen releases only" aria-describedby="unseen-count">Unseen <span id="unseen-count"></span></button>
+        <button data-view="all" id="toggle-device-view" aria-controls="device-list" aria-label="All devices" aria-describedby="all-count">All devices <span id="all-count"></span></button>
+        <button data-view="checked" aria-controls="device-list">Healthy <span></span></button>
         <button data-view="attention" aria-controls="device-list">Needs attention <span></span></button>
       </div>
     </section>

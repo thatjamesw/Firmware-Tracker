@@ -29,7 +29,7 @@ test.beforeEach(async ({page}) => {
 
 test('quiet-day review filters include manual and unconfirmed devices, independent of seen releases', async ({page}, info) => {
   const review = page.getByRole('button',{name:/Needs attention 2/});
-  const checked = page.getByRole('button',{name:/Checked 3/});
+  const checked = page.getByRole('button',{name:/Healthy 3/});
   await expect(page.locator('#daily-signal')).toBeVisible();
   await review.focus();
   await page.keyboard.press('Enter');
@@ -49,7 +49,7 @@ test('quiet-day review filters include manual and unconfirmed devices, independe
 });
 
 test('detail shows when the backup actually confirmed the release', async ({page}, info) => {
-  await page.getByRole('button',{name:/Checked 3/}).click();
+  await page.getByRole('button',{name:/Healthy 3/}).click();
   await page.getByRole('button',{name:'Release details for Sony A1 II'}).click();
   const checks = page.getByRole('region',{name:'Source checks'});
   await expect(checks.locator('p')).toHaveText(/Versions agree.*(Dec 25|25 Dec)/);
@@ -69,4 +69,18 @@ test('controls and cards fit narrow screens and search stays reachable while scr
   if (mobile) expect((await cards.first().boundingBox()).height).toBeLessThan(210);
   await page.evaluate(() => window.scrollTo(0,document.body.scrollHeight));
   await expect(page.getByRole('searchbox')).toBeInViewport();
+});
+
+test('switching views restores the same device layout pixel for pixel', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const all = page.getByRole('button',{name:'All devices',exact:true});
+  const list = page.locator('#table-container');
+  await all.click();
+  const before = await list.screenshot({animations:'disabled'});
+  await page.getByRole('button',{name:/Needs attention/}).click();
+  await expect(page.locator('tbody tr')).toHaveCount(2);
+  await all.click();
+  await expect(page.locator('tbody tr')).toHaveCount(5);
+  const after = await list.screenshot({animations:'disabled'});
+  expect(after.equals(before)).toBe(true);
 });
