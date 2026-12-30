@@ -147,7 +147,19 @@ class ReleaseContractTests(unittest.TestCase):
         with patch.object(macos, 'fetch_bytes', return_value=live):
             self.assertEqual(macos.sync_epson(source, 1)[0]['version'], 'OP10QA')
             self.assertEqual(macos.sync_epson(dict(source, kind='Driver'), 1), [])
-            self.assertEqual(macos.sync_epson(dict(source, os='macOS Tahoe 26'), 1), [])
+            with self.assertRaisesRegex(ValueError, "operating system"):
+                macos.sync_epson(dict(source, os='macOS Tahoe 26'), 1)
+
+    def test_epson_missing_listing_is_distinct_from_layout_failure(self):
+        source = json.loads((Path(__file__).parent / "fixtures/parser-sources.json").read_text())["epson_et8550_firmware"]
+        page = (b'<title>ET-8550</title><select id="operating-system"><option selected value="macOS Golden Gate 27"></option></select>'
+                b'<div class="support-resource"><span class="support-resource__title">Driver (v13.51)</span></div>')
+        for body, expected in [(page, "not_listed"), (page.replace(b"Driver", b"Firmware Updater"), "error"),
+                               (page.replace(b"support-resource", b"changed"), "error")]:
+            with self.subTest(body=body), patch.object(macos, "fetch_bytes", side_effect=[body, EPSON_LIST, EPSON_DETAILS]):
+                result = scanner.process_device("printer", "Printer", source, 1, prior_health={})
+                self.assertEqual(result["source_health"][0]["status"], expected)
+                self.assertEqual(result["releases"][0]["version"], "OP09QA")
 
     def test_epson_japan_requires_matching_package_and_catalogue(self):
         source = {'type': 'epson_japan_firmware', 'url': EPSON_JP_URL}

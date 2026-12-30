@@ -8,6 +8,7 @@ from domain.releases import (
     should_accept_release_update, validate_releases,
 )
 from infrastructure.http import is_transient_network_error, is_http_404_error
+from sources.common import ListingAbsent
 from sources.registry import ADAPTERS
 
 
@@ -38,6 +39,9 @@ def try_source(device_id: str, device_name: str, source: dict, timeout: int,
         releases = sync_device(device_name, candidate, timeout)
         validate_releases(releases, candidate)
         result["releases"] = normalize_releases(releases)
+    except ListingAbsent as exc:
+        result.update(status="no_entries", reason=str(exc), not_listed=True)
+        return result
     except Exception as exc:
         # An adapter failure must leave the other sources available.
         if debug:
