@@ -143,24 +143,16 @@ function buildVersionSnapshot(rows) {
 }
 
 function detectNewFirmware(rows) {
-  const current = buildVersionSnapshot(rows);
   const seen = loadSeenVersions();
-  const seenKeys = Object.keys(seen);
-
-  if (!seenKeys.length) {
-    saveSeenVersions(current);
-    return { newDeviceIds: new Set(), current, hasBaseline: false };
+  if (!Object.keys(seen).length) {
+    saveSeenVersions(buildVersionSnapshot(rows));
+    return new Set();
   }
-
-  const newDeviceIds = new Set();
-  for (const row of rows) {
-    if (!row.latest) continue;
-    if (seen[row.deviceId] !== row.latest.version) {
-      newDeviceIds.add(row.deviceId);
-    }
+  const unseen = new Set();
+  for (const {deviceId, latest} of rows) {
+    if (latest && seen[deviceId] !== latest.version) unseen.add(deviceId);
   }
-
-  return { newDeviceIds, current, hasBaseline: true };
+  return unseen;
 }
 
 function getDeviceNameById(deviceId) {

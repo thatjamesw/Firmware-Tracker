@@ -5,8 +5,8 @@ import re
 from urllib.parse import parse_qs, urlparse
 
 from domain.decisions import Action, decide_release
-from domain.health import update_health
-from domain.models import list_tracked_devices
+from domain.health import HEALTHY, update_health
+from domain.models import fallback_sources, list_tracked_devices
 from infrastructure.validation import validate_data
 from scanning.scanner import process_device
 from sources.registry import ADAPTERS, infer_type, validate_source
@@ -23,21 +23,18 @@ def clean(value, label: str, limit: int = 300) -> str:
     return value
 
 
-def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
-    existing = existing or {}
-    url = form.get("source_url") or existing.get("url") or existing.get("page_url", "")
-    kind = form.get("source_type", "auto")
-    if kind in {"", "auto"}:
-        kind = existing.get("type") or infer_type(url)
-    source = copy.deepcopy(existing) if kind == existing.get("type") else {"type": kind}
-    source["type"] = kind
-    if form.get("source_url") or not existing:
-        source["page_url"] = url
-        if kind != "static":
-            source["url"] = url
-        # A new URL replaces the old feed, including its old fallback routes.
-        source.pop("fallback_sources", None)
-        source.pop("fallback_source", None)
+def update_manual_release(source: dict, form: dict) -> None:
+    release = source.setdefault("release", {"version": "", "released_time": "", "release_note": {"en": ""}, "active": True, "arb": None})
+    if form.get("manual_version"):
+        release["version"] = form["manual_version"]
+    if form.get("manual_note"):
+        release["release_note"] = {"en": form["manual_note"]}
+    if not release["version"]:
+        raise ValueError("Static entries need a manual version or status, e.g. App-managed")
+
+
+def update_vendor_fields(source: dict, form: dict, name: str, url: str) -> None:
+    kind = source["type"]
     model, variant = form.get("model", ""), form.get("variant", "")
     if kind == "dji_downloads":
         source["model"] = model or source.get("model") or re.sub(r"^DJI\s+", "", name, flags=re.I)
@@ -46,25 +43,28 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
         source["mdl"] = model or source.get("mdl") or query_model
         source.setdefault("lang", "en")
         source.setdefault("area", "us")
-        if source.get("fallback_source", {}).get("type") == "sony_cscs":
-            source["fallback_source"]["mdl"] = source["mdl"]
+        for backup in fallback_sources(source):
+            if backup["type"] == kind:
+                backup["mdl"] = source["mdl"]
     elif kind == "epson_downloads":
-        source["kind"] = variant or source.get("kind", "")
-        if source["kind"] != "Firmware Updater":
+        if variant and variant != source.get("kind"):
+            # Firmware and driver checks must not inherit each other's backups.
             source.pop("fallback_source", None)
+            source.pop("fallback_sources", None)
+        source["kind"] = variant or source.get("kind", "")
         source["os"] = parse_qs(urlparse(url).query).get("selected-os", [""])[0]
     elif kind == "godox_listing":
         source["title_contains"] = model or source.get("title_contains", "")
     elif kind == "apple_support":
-        source["kind"] = variant.lower() or source.get("kind") or (name.lower() if name.lower() in {"ios", "macos", "watchos"} else "airpods")
-        # A platform edit must not leave the old platform in a fallback.
-        for backup in source.get("fallback_sources", []) + [source.get("fallback_source", {})]:
-            if backup.get("type") == "apple_support":
-                backup["kind"] = source["kind"]
+        default = name.lower() if name.lower() in {"ios", "macos", "watchos"} else "airpods"
+        source["kind"] = variant.lower() or source.get("kind") or default
         if source["kind"] == "airpods":
             source["model"] = model or source.get("model") or name
-            if source.get("fallback_source", {}).get("kind") == "airpods":
-                source["fallback_source"]["model"] = source["model"]
+        for backup in fallback_sources(source):
+            if backup["type"] == kind:
+                backup["kind"] = source["kind"]
+                if source["kind"] == "airpods":
+                    backup["model"] = source["model"]
     elif kind == "atomos_support":
         product_model = model or source.get("model")
         if product_model:
@@ -78,14 +78,27 @@ def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
     elif kind == "tplink_downloads":
         source["model"] = model or source.get("model", "")
         source["hardware_version"] = variant.upper() or source.get("hardware_version", "")
-    elif kind == "static":
-        release = source.setdefault("release", {"version": "", "released_time": "", "release_note": {"en": ""}, "active": True, "arb": None})
-        if form.get("manual_version"):
-            release["version"] = form["manual_version"]
-        if form.get("manual_note"):
-            release["release_note"] = {"en": form["manual_note"]}
-        if not release["version"]:
-            raise ValueError("Static entries need a manual version or status, e.g. App-managed")
+
+
+def build_source(form: dict, name: str, existing: dict | None = None) -> dict:
+    existing = existing or {}
+    url = form.get("source_url") or existing.get("url") or existing.get("page_url", "")
+    kind = form.get("source_type", "auto")
+    if kind in {"", "auto"}:
+        kind = existing.get("type") or infer_type(url)
+    source = copy.deepcopy(existing) if kind == existing.get("type") else {"type": kind}
+    if form.get("source_url") or not existing:
+        source["page_url"] = url
+        if kind != "static":
+            source["url"] = url
+        # A new URL replaces the old feed, including its old fallback routes.
+        source.pop("fallback_sources", None)
+        source.pop("fallback_source", None)
+    if kind == "static":
+        update_manual_release(source, form)
+    else:
+        update_vendor_fields(source, form, name, url)
+
     empty_policy = form.get("empty_policy", "keep")
     if empty_policy not in {"keep", "allow", "reject", ""}:
         raise ValueError("Unknown empty-result policy")
@@ -123,7 +136,7 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         update_health(updated, device_id, None)
         report = {"action": action, "device_id": device_id, "name": name, "status": "removed"}
     else:
-        existing = copy.deepcopy(updated["sources"]["device_sources"].get(device_id))
+        existing = updated["sources"]["device_sources"].get(device_id)
         if existing and existing.get("type") == "dji_downloads":
             existing.setdefault("model", re.sub(r"^DJI\s+", "", tracked[device_id], flags=re.I))
         source = build_source(form, name, existing)
@@ -134,7 +147,7 @@ def apply_change(payload: dict, form: dict, checker=process_device) -> tuple[dic
         current = updated["firmware_index"].get(device_id, {}).get("releases", [])
         prior = updated["sources"].get("sync_status", {}).get("device_health", {}).get(device_id, {})
         result = checker(device_id, name, source, 20, current=current, prior_health=prior)
-        if result["status"] not in {"ok", "ok_empty"}:
+        if result["status"] not in HEALTHY:
             raise ValueError(f"Source check failed ({result['status']}): {result['reason']}. No files changed.")
         decision = decide_release(current, result, source)
         if decision.action in {Action.REJECT, Action.REVIEW}:

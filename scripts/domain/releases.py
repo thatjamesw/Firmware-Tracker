@@ -315,13 +315,10 @@ def merge_release_metadata(
         prior = current_by_version.get(key, {})
         item = dict(rel)
         if prior:
-            if (
-                is_airpods_article_source
-                and item.get("released_time")
-                and prior.get("released_time")
-            ):
-                item["released_time"] = prior["released_time"]
-            elif not item.get("released_time") and prior.get("released_time") and item.get("date_precision") != "unknown":
+            # AirPods article dates drift. Other sources may omit a known date.
+            keep_date = (is_airpods_article_source if item.get("released_time")
+                         else item.get("date_precision") != "unknown")
+            if keep_date and prior.get("released_time"):
                 item["released_time"] = prior["released_time"]
             note = item.get("release_note")
             prior_note = prior.get("release_note")

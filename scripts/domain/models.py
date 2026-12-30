@@ -35,14 +35,19 @@ class ScanResult(TypedDict):
     releases: list[Release]
     used_source: NotRequired[dict[str, Any]]
     used_source_index: NotRequired[int]
-    used_fallback: NotRequired[bool]
     previous_attempts: NotRequired[list[Attempt]]
-    fallback_reason: NotRequired[str]
     source_health: NotRequired[list[dict]]
     verification: NotRequired[str]
     comparison_utc: NotRequired[str]
     conflicting_sources: NotRequired[list[str]]
     timing: NotRequired[dict[str, float]]
+
+
+def fallback_sources(source: dict) -> list[dict]:
+    """Read either supported configuration form in priority order."""
+    if "fallback_source" in source:
+        return [source["fallback_source"]]
+    return source.get("fallback_sources", [])
 
 
 def list_tracked_devices(payload: dict) -> dict[str, str]:

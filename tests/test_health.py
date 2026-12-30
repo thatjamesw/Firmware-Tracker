@@ -8,7 +8,8 @@ from domain.health import build_sync_status, update_health
 
 class HealthTests(unittest.TestCase):
     def test_scan_and_device_edit_count_manual_fallback_separately(self):
-        manual = dict(device_id="recorder", status="ok", vendor="static", used_fallback=True,
+        manual = dict(device_id="recorder", status="ok", vendor="static", used_source_index=1,
+                      previous_attempts=[{"status": "error", "reason": "blocked"}],
                       used_source={"manual_verified_utc": "2026-09-28T10:16:00Z"})
         status = build_sync_status([manual, dict(device_id="camera", status="ok", vendor="sony")])
         counts = status["health_counts"].copy()
@@ -46,8 +47,8 @@ class HealthTests(unittest.TestCase):
 
     def test_manual_fallback_counts_failed_live_scans_and_keeps_review_warning(self):
         from reporting.sync_report import render_report
-        result = dict(device_id="cam", status="ok", vendor="static", used_fallback=True,
-                      used_source={}, fallback_reason="blocked" * 60)
+        result = dict(device_id="cam", status="ok", vendor="static", used_source_index=1,
+                      used_source={}, previous_attempts=[{"status": "error", "reason": "blocked" * 60}])
         status = build_sync_status([result], build_sync_status([result]))
         self.assertEqual(status["device_health"]["cam"]["consecutive_failures"], 2)
         payload = {"sources": {"sync_status": status}, "firmware_index": {},

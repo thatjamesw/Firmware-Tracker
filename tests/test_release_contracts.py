@@ -198,7 +198,7 @@ class ReleaseContractTests(unittest.TestCase):
         with patch.object(playstation, 'fetch_bytes', side_effect=fetch):
             result = scanner.process_device('playstation_5', 'PlayStation 5', source, 1)
         self.assertEqual(result['status'], 'ok', result['reason'])
-        self.assertTrue(result['used_fallback'])
+        self.assertEqual(result['used_source_index'], 1)
         latest, = result['releases']
         self.assertEqual(latest['version'], '26.08-14.42.00')
         self.assertEqual(latest['evidence']['source_url'], us_url)
@@ -302,8 +302,8 @@ class ReleaseContractTests(unittest.TestCase):
             with self.subTest(invalid=invalid), patch.object(fallback_policy, 'sync_device', side_effect=[invalid, [release()]]):
                 result = scanner.process_device('camera', 'Camera', source, 1)
                 self.assertEqual(result['status'], 'ok')
-                self.assertTrue(result['used_fallback'])
-                self.assertIn('Parser contract:', result['fallback_reason'])
+                self.assertEqual(result['used_source_index'], 1)
+                self.assertIn('Parser contract:', result['previous_attempts'][-1]['reason'])
                 self.assertEqual(invalid, before)
 
     def test_date_and_empty_policies(self):

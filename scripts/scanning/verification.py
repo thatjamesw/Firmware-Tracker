@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urldefrag
 
 from domain.decisions import version
+from domain.health import HEALTHY
 from domain.releases import compare_versions
 
 
@@ -73,7 +74,7 @@ def check_sources(result, sources, observed, current, prior, now, probe):
     if pending:
         result["conflicting_sources"] = sorted(pending)
         result["verification"] = "conflict"
-        if result["status"] in {"ok", "ok_empty"}:
+        if result["status"] in HEALTHY:
             result.update(status="guardrail_rejected",
                           reason="Unresolved conflict: waiting for both sources to agree")
 
@@ -93,7 +94,7 @@ def endpoint_records(sources, checked, previous, now, backup, comparison):
                 records.append({**old, "index": i})
             continue
         attempt = checked[i]
-        success = attempt["status"] in {"ok", "ok_empty"}
+        success = attempt["status"] in HEALTHY
         entry = dict(id=key, index=i, type=source["type"], checked_utc=now, status=attempt["status"],
                      last_success_utc=now if success else old.get("last_success_utc", ""),
                      consecutive_failures=0 if success else old.get("consecutive_failures", 0) + 1,

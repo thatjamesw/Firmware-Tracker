@@ -1,23 +1,14 @@
-"""Select the first usable release, retaining evidence for each attempted source."""
+"""Try configured sources in order, retaining evidence for each attempt."""
 
 from typing import Any
 
-from domain.models import Attempt, Release, ScanResult
-from infrastructure.http import is_transient_network_error, is_http_404_error
+from domain.models import Release, ScanResult
 from domain.releases import (
     compare_versions, get_latest_active_release, normalize_releases,
     should_accept_release_update, validate_releases,
 )
+from infrastructure.http import is_transient_network_error, is_http_404_error
 from sources.registry import ADAPTERS
-
-
-def configured_sources(source):
-    if not source:
-        return []
-    backups = source.get("fallback_sources", [])
-    if source.get("fallback_source"):
-        backups = [source["fallback_source"]]
-    return [source, *backups]
 
 
 def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[Release]:
@@ -27,131 +18,96 @@ def sync_device(device_name: str, source: dict[str, Any], timeout: int) -> list[
     return adapter.fetch(device_name, source, timeout)
 
 
-def select_source(
-    device_id: str,
-    device_name: str,
-    source: dict[str, Any] | None,
-    timeout: int,
-    verbose: bool = False,
-    debug_devices: set[str] | frozenset[str] | None = None,
-    current: list[Release] | None = None,
-    observed: list[ScanResult] | None = None,
-) -> ScanResult:
-    debug_enabled = verbose or device_id in (debug_devices or ())
-    debug_prefix = f"[debug {device_id}]"
-    if not isinstance(source, dict):
-        if debug_enabled:
-            print(f"{debug_prefix} no source configured")
-        return {
-            "device_id": device_id,
-            "status": "missing_source",
-            "reason": "no source configured",
-            "releases": [],
-            "source_type": "",
-            "vendor": "unknown",
-        }
+def try_source(device_id: str, device_name: str, source: dict, timeout: int,
+               index: int = 0, debug: bool = False) -> ScanResult:
+    """Classify one response without deciding which source should win."""
+    kind = source.get("type", "")
+    adapter = ADAPTERS.get(kind)
+    result: ScanResult = {
+        "device_id": device_id, "source_type": kind, "vendor": adapter.vendor if adapter else "unknown",
+        "used_source": source, "used_source_index": index,
+        "status": "ok", "reason": "", "releases": [],
+    }
+    candidate = source.copy()
+    prefix = f"[debug {device_id}]"
+    if debug:
+        candidate.update(_debug=True, _debug_prefix=prefix)
+        url = source.get("url") or source.get("page_url", "")
+        print(f"{prefix} attempt={index + 1} type={kind} url={url}")
+    try:
+        releases = sync_device(device_name, candidate, timeout)
+        validate_releases(releases, candidate)
+        result["releases"] = normalize_releases(releases)
+    except Exception as exc:
+        # An adapter failure must leave the other sources available.
+        if debug:
+            print(f"{prefix} attempt failed: {exc}")
+        if not (source.get("treat_404_as_empty") and is_http_404_error(exc)):
+            result.update(status="transient_error" if is_transient_network_error(exc) else "error",
+                          reason=str(exc))
+            return result
+        result["reason"] = "404 treated as empty result by source policy"
 
-    attempts = configured_sources(source)
-    last_result: ScanResult | None = None
-    allowed_empty_result: ScanResult | None = None
-    undated: ScanResult | None = None
-    previous_attempts: list[Attempt] = []
-    for idx, candidate in enumerate(attempts):
-        if last_result:
-            previous_attempts.append({
-                "status": last_result["status"],
-                "reason": " ".join(last_result["reason"].split())[:200],
-            })
-        source_type = str(candidate.get("type") or "")
-        adapter = ADAPTERS.get(source_type)
-        vendor = adapter.vendor if adapter else "unknown"
-        used_fallback = idx > 0
-        candidate_url = str(candidate.get("url") or candidate.get("page_url") or "")
-        candidate_for_run = dict(candidate)
-        if debug_enabled:
-            candidate_for_run["_debug"] = True
-            candidate_for_run["_debug_prefix"] = debug_prefix
-            print(
-                f"{debug_prefix} attempt={idx + 1}/{len(attempts)} "
-                f"type={source_type} fallback={used_fallback} url={candidate_url}"
-            )
-        result: ScanResult = {
-            "status": "error",
-            "reason": "",
-            "device_id": device_id,
-            "releases": [],
-            "source_type": source_type,
-            "vendor": vendor,
-            "used_fallback": used_fallback,
-            "used_source": candidate,
-            "used_source_index": idx,
-            "previous_attempts": previous_attempts.copy(),
-        }
-        if observed is not None:
-            observed.append(result)
-        try:
-            releases = sync_device(device_name, candidate_for_run, timeout)
-            validate_releases(releases, candidate_for_run)
-            releases = normalize_releases(releases)
-        except Exception as exc:  # noqa: BLE001
-            if debug_enabled:
-                print(f"{debug_prefix} attempt failed: {exc}")
-            if is_http_404_error(exc) and bool(candidate.get("treat_404_as_empty")):
-                result.update(
-                    status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
-                    reason="404 treated as empty result by source policy",
-                )
-            else:
-                result.update(
-                    status="transient_error" if is_transient_network_error(exc) else "error",
-                    reason=str(exc),
-                )
-        else:
-            if releases and current and idx + 1 < len(attempts) and adapter and adapter.check_staleness:
-                # A well-formed but stale catalogue should still try the support page.
-                accepted, reason = should_accept_release_update(current, releases, candidate)
-                if not accepted:
-                    result.update(status="guardrail_rejected", reason=reason)
-                    last_result = result
-                    continue
-            if releases:
-                if debug_enabled:
-                    latest = releases[0]
-                    print(
-                        f"{debug_prefix} parsed releases={len(releases)} "
-                        f"latest={latest.get('version')}@{latest.get('released_time')}"
-                    )
-                result.update(
-                    status="ok",
-                    reason="fallback source used" if used_fallback else "",
-                    releases=releases,
-                    fallback_reason=last_result["reason"] if last_result else "",
-                )
-                # For a new Sony version, try CSCS for the actual release date
-                # and download notes. Never replace a newer catalogue version.
-                if undated:
-                    if compare_versions(releases[0]["version"], undated["releases"][0]["version"]) == -1:
-                        return undated
-                elif adapter and adapter.enrich_date and not releases[0].get("released_time") and idx + 1 < len(attempts):
-                    prior = get_latest_active_release(current or [])
-                    if not prior or prior["version"] != releases[0]["version"] or not prior.get("released_time"):
-                        undated = result
-                        last_result = result
-                        continue
-                return result
-            result.update(
-                status="ok_empty" if bool(candidate.get("allow_empty")) else "no_entries",
-                reason="no firmware entries published yet" if bool(candidate.get("allow_empty")) else "no firmware entries parsed",
-            )
-        if current and result["status"] == "ok_empty":
-            result.update(status="guardrail_rejected", reason="Previously published firmware disappeared")
-        # Even an allowed empty result must try the remaining fallbacks.
-        if result["status"] == "ok_empty" and allowed_empty_result is None:
-            allowed_empty_result = result
-        last_result = result
+    if not result["releases"]:
+        allowed = source.get("allow_empty")
+        reason = "no firmware entries published yet" if allowed else "no firmware entries parsed"
+        result.update(status="ok_empty" if allowed else "no_entries", reason=result["reason"] or reason)
+    elif debug:
+        latest = result["releases"][0]
+        print(f"{prefix} parsed releases={len(releases)} latest={latest['version']}@{latest['released_time']}")
+    return result
 
-    assert last_result is not None  # The primary source is always attempted.
-    final_result = undated or allowed_empty_result or last_result
-    if debug_enabled:
-        print(f"{debug_prefix} final status={final_result.get('status')} reason={final_result.get('reason')}")
-    return final_result
+
+def check_history(result: ScanResult, current: list[Release], more: bool) -> None:
+    """Reject disappearing firmware and let stale catalogues try another source."""
+    if not current:
+        return
+    if result["status"] == "ok_empty":
+        result.update(status="guardrail_rejected", reason="Previously published firmware disappeared")
+    elif result["status"] == "ok" and more and ADAPTERS[result["source_type"]].check_staleness:
+        accepted, reason = should_accept_release_update(current, result["releases"], result["used_source"])
+        if not accepted:
+            result.update(status="guardrail_rejected", reason=reason, releases=[])
+
+
+def select_source(device_id: str, device_name: str, sources: list[dict], timeout: int,
+                  current: list[Release], debug: bool) -> tuple[ScanResult, list[ScanResult]]:
+    """Prefer a usable release, then a confirmed empty result, then the last error."""
+    if not sources:
+        if debug:
+            print(f"[debug {device_id}] no source configured")
+        return {"device_id": device_id, "source_type": "", "vendor": "unknown",
+                "status": "missing_source", "reason": "no source configured", "releases": []}, []
+
+    attempts = []
+    empty = undated = None
+    for index, source in enumerate(sources):
+        result = try_source(device_id, device_name, source, timeout, index, debug)
+        attempts.append(result)
+        more = index + 1 < len(sources)
+        check_history(result, current, more)
+        if result["status"] == "ok_empty":
+            empty = empty or result
+        if result["status"] != "ok":
+            continue
+
+        adapter = ADAPTERS[result["source_type"]]
+        latest = result["releases"][0]
+        if undated:
+            # A secondary date lookup must never replace a newer catalogue entry.
+            if compare_versions(latest["version"], undated["releases"][0]["version"]) == -1:
+                result = undated
+        elif more and adapter.enrich_date and not latest["released_time"]:
+            prior = get_latest_active_release(current)
+            if not prior or prior["version"] != latest["version"] or not prior.get("released_time"):
+                undated = result
+                continue
+        break
+    else:
+        result = undated or empty or attempts[-1]
+
+    result["previous_attempts"] = [
+        {"status": item["status"], "reason": item["reason"]}
+        for item in attempts[:result["used_source_index"]]
+    ]
+    return result, attempts

@@ -201,7 +201,7 @@ function initSourceFreshness() {
 
 function initApp() {
   uiState.rows = getAllRows();
-  uiState.unseen = detectNewFirmware(uiState.rows).newDeviceIds;
+  uiState.unseen = detectNewFirmware(uiState.rows);
   const categorySelect = document.getElementById("category-filter");
   const categories = [...new Map(uiState.rows.map(row => [row.categoryId, row.category])).entries()].sort((a,b) => a[1].localeCompare(b[1]));
   for (const [id, title] of categories) {

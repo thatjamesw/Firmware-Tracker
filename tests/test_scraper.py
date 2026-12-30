@@ -218,7 +218,6 @@ class RobustParserTests(unittest.TestCase):
                 self.assertEqual(result['status'], 'ok_empty' if allow_empty else 'no_entries')
                 self.assertEqual(result['releases'], [])
                 self.assertEqual(result['reason'], '404 treated as empty result by source policy')
-                self.assertTrue(result['used_fallback'])
                 self.assertIs(result['used_source'], fallback)
                 self.assertEqual(result['used_source_index'], 1)
 

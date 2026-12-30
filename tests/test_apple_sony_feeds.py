@@ -56,7 +56,7 @@ class FeedTests(unittest.TestCase):
                                       "iOS 29.0 (25C11)", "watchOS 27.3 (24S310)", "watchOS 10.1 (21S1)"))
         with patch.object(apple, "fetch_bytes", return_value=f"<rss><channel>{items}</channel></rss>".encode()):
             result = self.check("apple_watchos")
-        self.assertFalse(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 0)
         self.assertEqual(result["releases"][0]["version"], "27.3")
         self.assertEqual(result["releases"][0]["released_time"], "2026-12-14")
 
@@ -72,7 +72,7 @@ class FeedTests(unittest.TestCase):
         current = prior("27.3")
         with patch.object(apple, "fetch_bytes", side_effect=[TimeoutError(), b"<h2>HomePod Software Version 27.3</h2>"]):
             result = self.check("homepod_mini_2", current)
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 1)
         ok, _, merged = prepare_release_update(current, result["releases"], result["used_source"])
         self.assertTrue(ok)
         self.assertEqual(merged[0]["released_time"], "2026-12-14")
@@ -85,8 +85,20 @@ class FeedTests(unittest.TestCase):
             article = f"<p>AirPods Pro 3: {build}</p>".encode()
             with patch.object(apple, "fetch_bytes", side_effect=[data, article, article]):
                 result = self.check("airpods_pro_3")
-            self.assertEqual(result["used_fallback"], fallback)
+            self.assertEqual(result["used_source_index"], int(fallback))
             self.assertEqual(result["releases"][0]["version"], build)
+
+    def test_airpods_confirmation_accepts_a_list_of_fallbacks(self):
+        source = self.sources["airpods_pro_3"]
+        article = source.pop("fallback_source")
+        source["fallback_sources"] = [article]
+        data = json.dumps([{"deviceMap": ["AirPodsPro1,3-left", "AirPodsPro1,3-right"],
+                            "released": "2026-11-10", "build": "9B47"}]).encode()
+        with patch.object(apple, "fetch_bytes", side_effect=[data, b"AirPods Pro 3: 9B47"]) as fetch:
+            result = self.check("airpods_pro_3")
+        self.assertEqual(result["used_source_index"], 0)
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(fetch.call_args.args[0], article["url"])
 
     def test_sony_alias_preserves_date_and_notes_without_requesting_cscs(self):
         data = catalogue("SEL70200GM", "06") + catalogue("SEL70200GMII", "04")
@@ -118,7 +130,7 @@ class FeedTests(unittest.TestCase):
     def test_unpublished_sony_lens_checks_both_sources(self):
         with patch.object(sony, "fetch_bytes", side_effect=[catalogue("SEL1635GM2", ""), "model:'SEL1635GM2' <p>※現在提供されているアップデート情報はありません</p>".encode()]):
             result = self.check("sony_1635gm2")
-        self.assertTrue(result["used_fallback"])
+        self.assertEqual(result["used_source_index"], 1)
         self.assertEqual(result["status"], "ok_empty")
 
     def test_empty_sony_response_requires_matching_model_and_notice(self):
