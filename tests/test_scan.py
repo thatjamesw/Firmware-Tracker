@@ -22,6 +22,30 @@ class ScanTests(unittest.TestCase):
         payload = json.loads((ROOT / "data" / "devices.json").read_text(encoding="utf-8"))
         validate_data(payload)
 
+    def test_calibrite_empty_primary_uses_regional_mac_download(self) -> None:
+        payload = json.loads((ROOT / "data" / "devices.json").read_text(encoding="utf-8"))
+        source = payload["sources"]["device_sources"]["calibrite_profiler"]
+        page = b"""
+            <div class="dLoad">
+              <div class="dlInfo"><p>Calibrite PROFILER</p><p>28/09/2026</p></div>
+              <a href="/calibrite-PROFILER-3.1.3.dmg?download=1">Mac</a>
+              <a href="/calibrite-PROFILER-Setup-4.0.0.exe">Windows</a>
+            </div>
+            <div class="dLoad">
+              <div class="dlInfo"><p>12/05/2026</p></div>
+              <a href="/calibrite-PROFILER-3.1.0.dmg">Mac</a>
+            </div>
+        """
+        with mock.patch("sources.macos.fetch_bytes", side_effect=[b"<html></html>", page]) as fetch:
+            result = scanner.process_device("calibrite_profiler", "Calibrite PROFILER", source, timeout=5)
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["used_source_index"], 1)
+        self.assertEqual(fetch.call_args.args[0], "https://calibrite.com/uk/software-downloads/")
+        latest = result["releases"][0]
+        self.assertEqual((latest["version"], latest["released_time"]), ("3.1.3", "2026-09-28"))
+        self.assertEqual(latest["evidence"]["source_url"], fetch.call_args.args[0])
+
     def test_process_device_uses_fallback_source(self) -> None:
         def fake_sync(device_name: str, source: dict[str, str], timeout: int):
             _ = device_name, timeout

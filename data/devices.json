@@ -373,7 +373,13 @@
       },
       "calibrite_profiler": {
         "type": "calibrite_downloads",
-        "url": "https://calibrite.com/us/software-downloads/"
+        "url": "https://calibrite.com/us/software-downloads/",
+        "fallback_sources": [
+          {
+            "type": "calibrite_downloads",
+            "url": "https://calibrite.com/uk/software-downloads/"
+          }
+        ]
       }
     },
     "sync_status": {
