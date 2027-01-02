@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from .common import ListingAbsent, parse_html
 from infrastructure.http import fetch_bytes
@@ -133,10 +134,17 @@ def sync_calibrite(source, timeout):
     page = parse_html(fetch_bytes(source["url"], timeout).decode())
     releases = []
     for row in page.select(".dLoad"):
-        calendar = row.select_one(".dlInfo .fa-calendar-alt")
-        for link in row.select('.files a[href$=".dmg"]'):
-            match = re.search(rf"/calibrite-PROFILER-({VERSION})\.dmg$", link["href"])
-            if match and calendar:
-                date = datetime.strptime(calendar.parent.get_text(strip=True), "%d/%m/%Y").date().isoformat()
-                releases.append(candidate(source, match[1], date, link["href"], "Calibrite PROFILER for Mac."))
+        info = row.select_one(".dlInfo")
+        if not info:
+            continue
+        # Keep the date paired with its installer, independent of decorative icons.
+        date_match = re.search(r"\b\d{1,2}/\d{1,2}/\d{4}\b", info.get_text(" ", strip=True))
+        if not date_match:
+            continue
+        for link in row.select("a[href]"):
+            href = link["href"]
+            match = re.search(rf"/calibrite-PROFILER-({VERSION})\.dmg$", urlsplit(href).path)
+            if match:
+                date = datetime.strptime(date_match[0], "%d/%m/%Y").date().isoformat()
+                releases.append(candidate(source, match[1], date, href, "Calibrite PROFILER for Mac."))
     return resolve_release_candidates(releases, source)
